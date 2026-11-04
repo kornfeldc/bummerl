@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { LogOut, Spade } from '@lucide/svelte';
+	import { LogIn, LogOut, Spade } from '@lucide/svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { Button } from '$lib/components/ui/button';
@@ -56,9 +56,12 @@
 			{:else}
 				<a
 					href={resolve('/login')}
-					class="rounded-full px-4 py-2 text-sm font-semibold text-[#fffaf2] transition hover:bg-white/10"
-					>Anmelden</a
+					class="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-[#fffaf2] transition hover:bg-white/10"
+					aria-label="Anmelden"
 				>
+					<LogIn size={16} class="min-[375px]:hidden" />
+					<span class="hidden min-[375px]:inline">Anmelden</span>
+				</a>
 			{/if}
 		</div>
 	</div>

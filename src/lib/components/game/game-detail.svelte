@@ -16,7 +16,13 @@
 	import { Card } from '$lib/components/ui/card';
 	import { CARD_SHUFFLE_MIN_DURATION_MS } from '$lib/loading';
 	import { pointActionGroups, type PointAction } from '$lib/game/point-actions';
-	import { gameTitle, type Game, type GameRepository, type GameRound } from '$lib/game/model';
+	import {
+		formatBummerlCount,
+		gameTitle,
+		type Game,
+		type GameRepository,
+		type GameRound
+	} from '$lib/game/model';
 
 	let { game, repository, onBack }: { game: Game; repository: GameRepository; onBack: () => void } =
 		$props();
@@ -193,7 +199,8 @@
 								>{#if game.playerCount === 4}<span
 										class="block text-[0.65rem] text-muted-foreground">Team {team.order}</span
 									>{/if}<span class="mt-1 block">{team.name}</span><span
-									class="mt-1 block min-h-4 text-primary">{'• '.repeat(team.bummerlCount)}</span
+									class="mt-1 block min-h-4 text-primary"
+									>{formatBummerlCount(team.bummerlCount)}</span
 								></th
 							>{/each}</tr
 					></thead

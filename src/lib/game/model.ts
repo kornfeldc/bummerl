@@ -59,3 +59,7 @@ export function gameTitle(game: Pick<Game, 'teams'>) {
 		.map((team) => team.name)
 		.join(' · ');
 }
+
+export function formatBummerlCount(count: number) {
+	return count >= 5 ? `${count}•` : '• '.repeat(count);
+}

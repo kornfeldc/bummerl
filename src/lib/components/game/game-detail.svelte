@@ -370,7 +370,7 @@
 							</p>
 							<p class="mt-2 text-lg font-semibold">{teamName(round.winnerTeamId)} hat gewonnen</p>
 							<p class="mt-1 text-sm text-muted-foreground">
-								Bummerl: {bummerlTeamNames(round)}
+								Bummal: {bummerlTeamNames(round)}
 							</p></button
 						></Card
 					>{/each}

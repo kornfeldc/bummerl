@@ -16,7 +16,7 @@
 	}
 </script>
 
-<svelte:head><title>Meine Spiele | bummerl</title></svelte:head>
+<svelte:head><title>Meine Spiele | bummal</title></svelte:head>
 <GameList
 	{games}
 	mode="online"

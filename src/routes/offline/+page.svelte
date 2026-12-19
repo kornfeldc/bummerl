@@ -57,7 +57,7 @@
 </script>
 
 <svelte:head
-	><title>Offline spielen | bummerl</title><meta
+	><title>Offline spielen | bummal</title><meta
 		name="description"
 		content="Der digitale Zählblock für eure Schnapsen-Runden."
 	/></svelte:head

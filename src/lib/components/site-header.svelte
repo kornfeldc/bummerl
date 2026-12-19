@@ -25,14 +25,14 @@
 	class="safe-area-top sticky top-0 z-40 border-b border-white/10 bg-[#123d35] text-[#fffaf2]"
 >
 	<div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-		<a href={resolve('/')} class="group flex items-center gap-3" aria-label="Bummerl Startseite">
+		<a href={resolve('/')} class="group flex items-center gap-3" aria-label="Bummal Startseite">
 			<span
 				class="flex size-10 items-center justify-center rounded-xl bg-[#e58b58] text-[#18352e] shadow-lg transition group-hover:rotate-6"
 			>
 				<Spade size={21} fill="currentColor" strokeWidth={2.5} />
 			</span>
 			<span>
-				<strong class="block font-serif text-xl leading-none tracking-tight">bummerl</strong>
+				<strong class="block font-serif text-xl leading-none tracking-tight">bummal</strong>
 				<span class="text-[0.65rem] font-medium tracking-[0.2em] text-[#b8d1c3] uppercase"
 					>Schnapsen zählen</span
 				>

@@ -22,10 +22,10 @@
 </script>
 
 <svelte:head>
-	<title>Anmelden | bummerl</title>
+	<title>Anmelden | bummal</title>
 	<meta
 		name="description"
-		content="Melde dich bei bummerl an und behalte deine Schnapsen-Spiele im Blick."
+		content="Melde dich bei bummal an und behalte deine Schnapsen-Spiele im Blick."
 	/>
 </svelte:head>
 
@@ -78,7 +78,7 @@
 				</button>
 			</form>
 			<p class="mt-6 text-center text-xs leading-5 text-muted-foreground">
-				Mit der Anmeldung stimmst du zu, dass bummerl dein Konto zur Speicherung deiner Spiele
+				Mit der Anmeldung stimmst du zu, dass bummal dein Konto zur Speicherung deiner Spiele
 				verwendet.
 			</p>
 		</div>

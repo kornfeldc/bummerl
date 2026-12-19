@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowRight, Check, CircleDot, Layers3, ShieldCheck } from '@lucide/svelte';
+	import { ArrowRight, Bot, Check, CircleDot, Layers3, ShieldCheck } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import SiteHeader from '$lib/components/site-header.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -8,7 +8,7 @@
 </script>
 
 <svelte:head>
-	<title>bummerl | Schnapsen zählen</title>
+	<title>bummal | Schnapsen zählen</title>
 	<meta name="description" content="Der digitale Zählblock für eure Schnapsen-Runden." />
 </svelte:head>
 
@@ -34,10 +34,10 @@
 				Weniger rechnen.<br /><span class="text-[#d97745] italic">Mehr spielen.</span>
 			</h1>
 			<p class="mt-8 max-w-lg text-lg leading-8 text-muted-foreground sm:text-xl">
-				Bummerl ist euer digitaler Zählblock für Schnapsen. Schnell eingerichtet, angenehm
+				Bummal ist euer digitaler Zählblock für Schnapsen. Schnell eingerichtet, angenehm
 				übersichtlich und immer dabei, wenn der nächste Stich ausgespielt wird.
 			</p>
-			<div class="mt-9 flex flex-wrap items-center gap-4">
+			<div class="mt-9 flex flex-wrap items-center gap-3 sm:gap-4">
 				{#if data.user}
 					<a href={resolve('/app')}><Button>Zu meinen Spielen <ArrowRight size={17} /></Button></a>
 				{:else}
@@ -45,6 +45,9 @@
 						><Button>Mit Google anmelden <ArrowRight size={17} /></Button></a
 					>
 				{/if}
+				<a href={resolve('/ueben')}
+					><Button variant="secondary"><Bot size={17} /> Gegen den Computer üben</Button></a
+				>
 				<a href={resolve('/offline')}
 					><Button variant="ghost" class="min-h-9 px-3 py-1.5 text-xs"
 						>Ohne Anmeldung spielen</Button
@@ -129,7 +132,7 @@
 			<div class="flex gap-4">
 				<CircleDot class="mt-1 shrink-0 text-primary" size={22} />
 				<div>
-					<h2 class="font-semibold">Bummerl im Blick</h2>
+					<h2 class="font-semibold">Bummal im Blick</h2>
 					<p class="mt-1 text-sm leading-6 text-muted-foreground">
 						Punkte und verlorene Runden sind sofort sichtbar.
 					</p>

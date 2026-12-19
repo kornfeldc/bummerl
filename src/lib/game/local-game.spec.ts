@@ -9,7 +9,7 @@ describe('local game scoring', () => {
 		expect(Object.values(game.rounds[0].scores)).toEqual([7, 7]);
 	});
 
-	it('starts the next round and awards a Bummerl when a team reaches zero', () => {
+	it('starts the next round and awards a Bummal when a team reaches zero', () => {
 		const game = createLocalGame(['Anna', 'Sepp'], 7);
 		const anna = game.teams[0].id;
 		const sepp = game.teams[1].id;
@@ -21,7 +21,7 @@ describe('local game scoring', () => {
 		expect(scored.rounds[1].scores).toEqual({ [anna]: 7, [sepp]: 7 });
 	});
 
-	it('undoes a completed round including its Bummerl award', () => {
+	it('undoes a completed round including its Bummal award', () => {
 		const game = createLocalGame(['Anna', 'Sepp'], 7);
 		const anna = game.teams[0].id;
 		const scored = applyLocalEvent(game, anna, '7er', -7, 'wins', false);

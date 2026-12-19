@@ -11,7 +11,7 @@ describe('resolveRoundOutcome', () => {
 		).toBeNull();
 	});
 
-	it('gives the Bummerl to the player with the highest remaining score', () => {
+	it('gives the Bummal to the player with the highest remaining score', () => {
 		expect(
 			resolveRoundOutcome([
 				{ id: 'anna', playerOrder: 1, remainingPoints: 0 },

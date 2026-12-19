@@ -1,4 +1,7 @@
-const CACHE_NAME = 'bummerl-offline-v2';
+const CACHE_NAME = 'bummerl-offline-v3';
+
+// Pages that work without network once visited: the local score sheet and the practice table.
+const OFFLINE_PAGES = ['/offline', '/ueben'];
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -6,11 +9,15 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
 
 self.addEventListener('fetch', (event) => {
 	const url = new URL(event.request.url);
-	const isOfflinePage = event.request.mode === 'navigate' && url.pathname === '/offline';
+	const wantsPage =
+		event.request.mode === 'navigate' ||
+		(event.request.headers.get('accept') ?? '').includes('text/html');
+	const isOfflinePage = wantsPage && OFFLINE_PAGES.includes(url.pathname);
+	// `/_app/` also covers the computer-player Web Worker chunk of the practice mode.
 	const isStaticAsset =
 		url.pathname.startsWith('/_app/') ||
 		url.pathname.startsWith('/icons/') ||
-		['script', 'style', 'image', 'font'].includes(event.request.destination);
+		['script', 'style', 'image', 'font', 'worker'].includes(event.request.destination);
 
 	if (
 		event.request.method !== 'GET' ||
@@ -29,7 +36,7 @@ self.addEventListener('fetch', (event) => {
 				}
 				return response;
 			} catch {
-				const cached = await caches.match(event.request);
+				const cached = await caches.match(event.request, { ignoreVary: true });
 				if (cached) return cached;
 				throw new Error('Die angeforderte Seite ist noch nicht offline verfügbar.');
 			}

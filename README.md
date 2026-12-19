@@ -1,4 +1,4 @@
-# bummerl
+# bummal
 
 Der digitale Zählblock für Schnapsen-Runden.
 

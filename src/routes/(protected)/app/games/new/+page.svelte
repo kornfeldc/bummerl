@@ -24,5 +24,5 @@
 	}
 </script>
 
-<svelte:head><title>Neues Spiel | bummerl</title></svelte:head>
+<svelte:head><title>Neues Spiel | bummal</title></svelte:head>
 <GameSetup onCreate={create} onCancel={() => goto(resolve('/app'))} />

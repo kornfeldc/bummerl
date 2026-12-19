@@ -9,6 +9,5 @@
 	const game = $derived(normalizeOnlineGame(data.game, data.rounds));
 </script>
 
-<svelte:head><title>{game.teams.map((team) => team.name).join(' · ')} | bummerl</title></svelte:head
->
+<svelte:head><title>{game.teams.map((team) => team.name).join(' · ')} | bummal</title></svelte:head>
 <GameDetail {game} {repository} onBack={() => goto(resolve('/app'))} />

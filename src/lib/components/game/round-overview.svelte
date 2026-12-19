@@ -78,12 +78,12 @@
 						<CheckCircle2 size={21} class="mt-0.5 shrink-0 text-[#a8542f] dark:text-[#efbd92]" />
 						<div>
 							<h2 id="bummerl-title" class="font-semibold text-[#7e3f25] dark:text-[#efbd92]">
-								Bummerl
+								Bummal
 							</h2>
 							<p class="mt-1 text-sm leading-6 text-[#8f563a] dark:text-[#e4b090]">
 								{bummerlTeams.length
-									? `${bummerlTeams.map((team) => team.name).join(', ')} ${bummerlTeams.length === 1 ? 'bekommt das Bummerl.' : 'bekommen die Bummerl.'}`
-									: 'Kein Bummerl wurde vergeben.'}
+									? `${bummerlTeams.map((team) => team.name).join(', ')} ${bummerlTeams.length === 1 ? 'bekommt das Bummal.' : 'bekommen die Bummal.'}`
+									: 'Kein Bummal wurde vergeben.'}
 							</p>
 						</div>
 					</div>

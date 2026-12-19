@@ -1,8 +1,8 @@
-# Bummerl Agent Guide
+# Bummal Agent Guide
 
 ## Project
 
-`bummerl` is a German-language SvelteKit application for tracking Schnapsen games. The frontend uses Svelte 5 runes, TypeScript, Tailwind CSS, shadcn-svelte conventions, and pnpm. Supabase is the backend and Google is the initial OAuth provider.
+`bummal` is a German-language SvelteKit application for tracking Schnapsen games. The frontend uses Svelte 5 runes, TypeScript, Tailwind CSS, shadcn-svelte conventions, and pnpm. Supabase is the backend and Google is the initial OAuth provider.
 
 ## Commands
 
@@ -25,7 +25,7 @@ Run `pnpm check`, `pnpm lint`, and `pnpm test` after application changes. Run `p
 - Treat mobile as the primary interface: verify important flows at 320px, 375px, and 390px widths before desktop polish.
 - Keep primary controls reachable with one hand, use at least 44px touch targets, and avoid relying on hover states.
 - Preserve the paper score-table metaphor and mobile usability when changing the UI. Tables may scroll horizontally, but critical scores and actions must remain understandable without desktop width.
-- Keep player names, remaining points, Bummerl marks, and point actions readable without zooming.
+- Keep player names, remaining points, Bummal marks, and point actions readable without zooming.
 - Prefer small, composable Svelte components. Use Svelte 5 runes syntax in new components.
 - Add or update tests for scoring rules and other deterministic domain behavior.
 
@@ -34,10 +34,14 @@ Run `pnpm check`, `pnpm lint`, and `pnpm test` after application changes. Run `p
 - `src/routes`: public, auth, and protected pages
 - `src/lib/components/ui`: shadcn-svelte-compatible UI primitives
 - `src/lib/supabase`: Supabase browser/server configuration
+- `src/lib/schnapsen`: practice-mode rules engine and computer players (browser-only)
+- `src/lib/components/cards`: in-house SVG playing cards (Doppeldeutsch, Französisch)
 - `supabase/migrations`: database schema and RLS migrations
 - `docs/plan.md`: product and implementation plan
+- `docs/practice-mode.md`: agreed design for the practice mode against the computer
 
 Read `docs/plan.md` before extending the game model or database schema.
+Read `docs/practice-mode.md` before changing the practice mode, its rules engine, computer players, or card art.
 
 ## Mobile Verification
 
@@ -45,6 +49,6 @@ For UI changes, check the following at a narrow viewport before considering the 
 
 - No page-level horizontal overflow outside intentionally scrollable score tables.
 - Buttons and form controls are easy to tap and do not depend on hover.
-- The player score table remains legible, with names and Bummerl marks visible.
+- The player score table remains legible, with names and Bummal marks visible.
 - The most common action is reachable without excessive scrolling.
 - Light and dark modes retain sufficient contrast.

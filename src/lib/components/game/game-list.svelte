@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Activity, ArrowRight, Clock3, Plus, Sparkles, Trash2 } from '@lucide/svelte';
+	import { Activity, ArrowRight, Bot, Clock3, Plus, Sparkles, Trash2 } from '@lucide/svelte';
+	import { resolve } from '$app/paths';
 	import { Button } from '$lib/components/ui/button';
 	import { Card } from '$lib/components/ui/card';
 	import { gameTitle, type Game, type GameMode } from '$lib/game/model';
@@ -125,7 +126,7 @@
 				</div>
 				<h2 class="mt-6 font-serif text-3xl font-semibold">Der Tisch ist noch frei.</h2>
 				<p class="mt-3 max-w-md leading-7 text-muted-foreground">
-					Erstelle dein erstes Spiel, trage die Namen ein und überlass das Rechnen ab jetzt bummerl.
+					Erstelle dein erstes Spiel, trage die Namen ein und überlass das Rechnen ab jetzt bummal.
 				</p>
 				<Button variant="secondary" class="mt-7" onclick={onCreate}
 					><Plus size={17} /> Erstes Spiel anlegen</Button
@@ -133,4 +134,25 @@
 			</div></Card
 		>
 	{/if}
+
+	<a
+		href={resolve('/ueben')}
+		class="group mt-10 flex items-center gap-4 rounded-[1.5rem] border border-border bg-card/60 p-4 transition hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:p-5"
+	>
+		<span
+			class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#123d35] text-[#e58b58] dark:bg-[#21443b]"
+		>
+			<Bot size={22} />
+		</span>
+		<span class="min-w-0 flex-1">
+			<span class="block font-semibold">Gegen den Computer üben</span>
+			<span class="mt-0.5 block text-sm leading-6 text-muted-foreground"
+				>Schnapsen zu zweit, ganz ohne Mitspieler. Läuft auch offline.</span
+			>
+		</span>
+		<ArrowRight
+			size={19}
+			class="shrink-0 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-primary"
+		/>
+	</a>
 </main>

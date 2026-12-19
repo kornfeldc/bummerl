@@ -47,7 +47,7 @@ describe('requestDreierAction', () => {
 	});
 
 	it('keeps the UI pause and can stop a worker that never started', () => {
-		expect(COMPUTER_MOVE_DELAY_MS).toBe(600);
+		expect(COMPUTER_MOVE_DELAY_MS).toBe(900);
 		expect(() => disposeDreierWorker()).not.toThrow();
 	});
 });

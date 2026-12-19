@@ -88,7 +88,7 @@
 			disabled={!discardReady}
 			onclick={() => game.discard()}
 		>
-			<span>Drücken ({game.discardPick.length}{discardReady ? '' : '/2'})</span>
+			<span>Weglegen ({game.discardPick.length}{discardReady ? '' : '/2'})</span>
 			<KeyHint key="Enter" />
 		</TableButton>
 	{:else if decision === 'raise'}

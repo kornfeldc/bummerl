@@ -70,6 +70,7 @@
 
 	const caption = $derived.by(() => {
 		if (game.phase !== 'play' || game.dealing) return '';
+		if (game.taker) return game.taker === 'player' ? 'Dein Stich' : 'Stich für Resi';
 		if (yourTurn && game.table.length > 0) return view.strict ? 'Farbe bekennen' : 'Du bist dran';
 		if (game.thinking && game.table.length > 0) return 'Resi überlegt';
 		return '';
@@ -167,6 +168,7 @@
 					table={game.table}
 					{deck}
 					trickWinner={game.trickWinner}
+					taker={game.taker}
 					{slotText}
 					{caption}
 					highlight={yourTurn && game.table.length === 0}

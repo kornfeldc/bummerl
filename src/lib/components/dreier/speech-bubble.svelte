@@ -33,7 +33,7 @@
 			0 0 0 1px rgb(0 0 0 / 0.06),
 			0 8px 20px rgb(0 0 0 / 0.34);
 		pointer-events: none;
-		animation: pop 260ms cubic-bezier(0.3, 1.4, 0.5, 1);
+		animation: pop 340ms cubic-bezier(0.3, 1.4, 0.5, 1);
 	}
 
 	.none {

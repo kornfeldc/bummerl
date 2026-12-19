@@ -724,7 +724,7 @@ function illegalReason(state: GameState, seat: Seat, action: Action): Illegal | 
 		case 'discard':
 			return isValidDiscard(state, seat, action.cards)
 				? null
-				: ['invalidDiscard', 'Drücke zwei Karten aus deiner Hand.'];
+				: ['invalidDiscard', 'Lege zwei Karten aus deiner Hand weg.'];
 		case 'raise':
 			return raiseReason(state, action);
 		case 'kontra':

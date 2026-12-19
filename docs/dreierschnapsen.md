@@ -88,7 +88,7 @@ There are no rule options. Where the sources disagree, the decision below is fin
 ### Talon, discarding, raising
 
 - **When everyone passed:** Vorhand chooses "Talon aufnehmen" or "Ohne Talon spielen". "Ohne Talon" means Normalspiel +1, and the contract can no longer be raised.
-- **Taking the talon:** a declarer whose bid was "mit Talon" (or who chose to take it) takes both talon cards. Nobody else sees them. He then **discards ("drückt") any 2 cards face down**.
+- **Taking the talon:** a declarer whose bid was "mit Talon" (or who chose to take it) takes both talon cards. Nobody else sees them. He then **discards ("legt weg") any 2 cards face down**.
   - The discards count for nobody.
   - In Ass-Bettler, at least one Ass must stay in the hand.
   - The talon may be used in **every** contract, Bettler and Normalspiel included.
@@ -167,7 +167,7 @@ Franz and Resi play at the same level, chosen in the setup:
 
 Every level lays down ("Auflegen") as soon as its contract is certain.
 
-Each waits about 0.6 s before every action. A computer decides only from its own seat's view: its hand, public information, its side's tricks, the first tricks, and the talon only if it took the talon itself. It never sees other hands, the talon or the discards of others. It remembers every card played.
+Each waits about 0.9 s before every action. A computer decides only from its own seat's view: its hand, public information, its side's tricks, the first tricks, and the talon only if it took the talon itself. It never sees other hands, the talon or the discards of others. It remembers every card played.
 
 - **leicht:**
   - Names its longest suit as trump (turns up when it has no two cards of one suit).
@@ -204,7 +204,7 @@ The layout rules of `docs/practice-mode.md` apply: one card size for every table
 - **Table, portrait:**
   - Top bar: close, title "Gegen Franz und Resi", Aufgeben, settings. On short screens the score chip ("Du 24 · Franz 24 · Resi 24") takes the title's place.
   - Franz top left, Resi top right. Each has a name row (bot icon, name, trick count, role badge "Alleinspieler" or "Gegenspieler", their 20/40) and a cut-off fan of face-down cards.
-  - **Contract banner** under the opponents, once known: who plays what, trump icon and name, "ohne Talon", "Kontra"/"Re". For example: "Resi spielt Gang · Kontra".
+  - **Contract banner** under the opponents, once known: who plays what, trump icon and name, "ohne Talon", "Kontra"/"Re". For example: "Resi spielt Gang · Kontra". It glows briefly when a callout lands in it (see Callouts).
   - Middle: the talon (2 face-down cards) on the left. On the right the trick as a triangle: Franz's card top left, Resi's top right, yours bottom.
   - Your points row: during play, "34 Augen · 3 Stiche" for your side (combined when you defend), and the "Stiche" button.
   - The action area (see below) and your hand.
@@ -212,15 +212,20 @@ The layout rules of `docs/practice-mode.md` apply: one card size for every table
   - Landscape up to 759 px high: right-hand column with score chip, points and actions.
   - Large screens: side panel with the paper score sheet (Du / Franz / Resi, counting down from 24, with Bummal marks).
 - **Action area by phase:**
-  - **Trump (you are Vorhand):** your 3 cards are shown; buttons for the four suits (with suit icons), "Aufschlagen", and "Neu geben" when you hold three Unter.
-  - **Bidding:** the computers' bids appear as speech bubbles at their seats ("Bettler", "Weiter").
-    - On your turn, a panel lists every contract you may still announce, ordered by value, each with its value and an ⓘ that opens the rules sheet at that contract.
+  - **Trump (you are Vorhand):** your 3 cards are shown. In the middle of the table, a framed box with a softly glowing rim asks "Wähle Atout" and shows four large suit buttons (with suit icons). "Aufschlagen", and "Neu geben" when you hold three Unter, sit in the action row.
+  - **Callouts:** every announcement is shown large in the middle of the table, on a paper card that grows out of the speaker's cards: the trump ("Resi wählt Atout: Schelle"), "Neu geben", bids ("Franz sagt an: Bettler", with "ohne Talon"), "Ohne Talon", raises ("erhöht auf"), and Kontra/Re (orange).
+    - It stays about 1.5 s (your own calls about 0.85 s), and a tap or Enter lets it go at once. Passes ("Weiter") only get a speech bubble at the seat; every call also leaves its bubble there.
+    - When the auction ends, the contract ("Franz spielt Bettler", trump or "kein Atout", "ohne Talon") stays about 2 s and then shrinks into the contract banner.
+    - When play starts, the final contract with Kontra/Re and who leads ("Resi spielt aus") stays about 2.3 s and also shrinks into the banner.
+  - **Bidding:** the computers' bids appear as callouts and as speech bubbles at their seats ("Bettler", "Weiter").
+    - On your turn, a framed box with a softly glowing rim, like the trump choice, asks "Was sagst du an?" (with your role, the trump and the highest bid) and lists every contract you may still announce, ordered by value, each with its value and an ⓘ that opens the rules sheet at that contract. The contracts come in one after another.
+    - On small phones and short landscape screens the box is compact (the note only). If it has to scroll, its foot fades out while there is more below.
     - It also has a switch "ohne Talon (+1)" and a large "Weiter" button.
   - **Talon (you are declarer):** the 2 talon cards fly into your hand, marked as new.
-    - Tap 2 cards to lift them, then "Drücken (2)".
-    - Then "Spielen: <contract>" or "Erhöhen …", which lists the higher contracts.
+    - Tap 2 cards to lift them, then "Weglegen (2)".
+    - Then "Spielen: <contract>" or "Erhöhen …", which lists the higher contracts in the same kind of box ("Erhöhen auf").
     - When everyone passed: first "Talon aufnehmen" or "Ohne Talon spielen".
-  - **Kontra:** as a defender on turn: "Kontra" or "Weiter". As declarer after a Kontra: "Re" or "Weiter". The computers' answers appear as bubbles.
+  - **Kontra:** as a defender on turn: "Kontra" or "Weiter". As declarer after a Kontra: "Re" or "Weiter". The computers' answers appear as callouts (Kontra, Re) and bubbles.
   - **Play:** "20/40 ansagen" buttons as in the two-player game (two taps). No Zudrehen and no Atout tauschen.
 - **Stiche sheet:** your side's tricks (yours, plus your partner's when you defend), and the other side's first trick.
 - **Result sheet after each game:**

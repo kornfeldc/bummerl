@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { eventsFor, type GameEvent } from '$lib/dreier';
 import { card } from '$lib/dreier/test-utils';
-import { bubbleFor, describeDreierEvent, seatSays } from './dreier-narration';
+import {
+	bubbleFor,
+	calloutFor,
+	describeDreierEvent,
+	seatSays,
+	type CalloutTable
+} from './dreier-narration';
 
 const say = (event: GameEvent) => describeDreierEvent(event, 'doppeldeutsch');
 
@@ -65,8 +71,8 @@ describe('describeDreierEvent', () => {
 			seat: 'resi',
 			cards: [card('gU'), card('eU')]
 		};
-		expect(say(eventsFor([discarded], 'player')[0])).toBe('Resi drückt zwei Karten.');
-		expect(say({ ...discarded, seat: 'player' })).toBe('Du drückst Grün-Unter und Eichel-Unter.');
+		expect(say(eventsFor([discarded], 'player')[0])).toBe('Resi legt zwei Karten weg.');
+		expect(say({ ...discarded, seat: 'player' })).toBe('Du legst Grün-Unter und Eichel-Unter weg.');
 	});
 
 	it('describes raising, keeping, Kontra and Re', () => {
@@ -162,5 +168,105 @@ describe('bubbleFor', () => {
 			bubbleFor({ type: 'cardPlayed', seat: 'resi', card: card('hK'), lead: true }, 'doppeldeutsch')
 		).toBeNull();
 		expect(bubbleFor({ type: 'talonDealt', count: 2 }, 'doppeldeutsch')).toBeNull();
+	});
+});
+
+describe('calloutFor', () => {
+	const table: CalloutTable = {
+		trump: 'herz',
+		declarer: null,
+		contractTrump: null,
+		withoutTalon: false
+	};
+	const callout = (event: GameEvent, at: CalloutTable = table) =>
+		calloutFor(event, 'doppeldeutsch', at);
+
+	it('shows the calls of the auction large', () => {
+		expect(
+			callout({ type: 'bid', seat: 'franz', contract: 'bettler', withoutTalon: true })
+		).toEqual({
+			seat: 'franz',
+			kind: 'call',
+			label: 'Franz sagt an',
+			title: 'Bettler',
+			chips: [{ text: 'ohne Talon' }]
+		});
+		expect(
+			callout({ type: 'bid', seat: 'player', contract: 'gang', withoutTalon: false })
+		).toMatchObject({ label: 'Du sagst an', title: 'Gang', chips: [] });
+		expect(
+			callout({ type: 'raised', seat: 'resi', from: 'bettler', contract: 'farbenringerl' })
+		).toMatchObject({ label: 'Resi erhöht auf', title: 'Farbenringerl' });
+		expect(callout({ type: 'trumpNamed', seat: 'player', suit: 'gruen' })).toMatchObject({
+			label: 'Du wählst Atout',
+			title: 'Grün',
+			suit: 'gruen'
+		});
+		expect(callout({ type: 'kontra', seat: 'resi', multiplier: 2 })).toMatchObject({
+			kind: 'double',
+			label: 'Resi sagt',
+			title: 'Kontra!'
+		});
+		expect(callout({ type: 'talonSkipped', seat: 'franz' })).toMatchObject({
+			label: 'Franz spielt',
+			title: 'Ohne Talon'
+		});
+	});
+
+	it('names the contract the auction ended with, and its trump', () => {
+		expect(
+			callout({ type: 'auctionWon', seat: 'resi', contract: 'gang', withoutTalon: false })
+		).toEqual({
+			seat: 'resi',
+			kind: 'contract',
+			label: 'Resi spielt',
+			title: 'Gang',
+			chips: [{ text: 'kein Atout', tone: 'muted' }]
+		});
+		expect(callout({ type: 'allPassed', seat: 'player' })).toEqual({
+			seat: 'player',
+			kind: 'contract',
+			label: 'Alle weiter · Du spielst',
+			title: 'Normalspiel',
+			chips: [{ text: 'Atout', suit: 'herz' }]
+		});
+	});
+
+	it('starts the play with the contract, its doubles and who leads', () => {
+		const fixed: CalloutTable = {
+			...table,
+			declarer: 'franz',
+			contractTrump: 'herz',
+			withoutTalon: true
+		};
+		expect(
+			callout({ type: 'playStarted', leader: 'resi', contract: 'schnapser', multiplier: 2 }, fixed)
+		).toEqual({
+			seat: 'franz',
+			kind: 'start',
+			label: 'Franz spielt',
+			title: 'Schnapser',
+			chips: [
+				{ text: 'Atout', suit: 'herz' },
+				{ text: 'ohne Talon' },
+				{ text: 'Kontra', tone: 'hot' }
+			],
+			footer: 'Resi spielt aus'
+		});
+		expect(
+			callout(
+				{ type: 'playStarted', leader: 'player', contract: 'schnapser', multiplier: 4 },
+				fixed
+			)
+		).toMatchObject({
+			footer: 'Du spielst aus',
+			chips: expect.arrayContaining([{ text: 'Re', tone: 'hot' }])
+		});
+	});
+
+	it('has no callout for passes, cards and other events', () => {
+		expect(callout({ type: 'passed', seat: 'franz' })).toBeNull();
+		expect(callout({ type: 'noDouble', seat: 'resi' })).toBeNull();
+		expect(callout({ type: 'cardPlayed', seat: 'resi', card: card('hK'), lead: true })).toBeNull();
 	});
 });

@@ -93,7 +93,7 @@
 		{#each backs as i (i)}
 			<div
 				class="back"
-				animate:flip={{ duration: 220 }}
+				animate:flip={{ duration: 300 }}
 				in:receive={{ key: `computer-back-${i}`, from: anchors.source('talon') }}
 			>
 				<div class="fan" style:transform={fan(i, backs.length)}>
@@ -313,7 +313,7 @@
 		font-size: 20px;
 		font-weight: 700;
 		box-shadow: 0 6px 16px rgb(0 0 0 / 0.3);
-		animation: pop 320ms cubic-bezier(0.3, 1.4, 0.5, 1);
+		animation: pop 380ms cubic-bezier(0.3, 1.4, 0.5, 1);
 	}
 
 	@keyframes pop {

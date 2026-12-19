@@ -28,19 +28,27 @@ import {
 } from './actions';
 import { arrangeHand, moveInOrder, orderedHand, sortHand } from './hand-order';
 import { nextAnnounceSuit } from './keys';
-import { FLIGHT_MS, prefersReducedMotion } from './motion';
+import { FLIGHT_MS, PLAY_FLIGHT_MS, prefersReducedMotion } from './motion';
 import { describeEvent } from './narration';
 import { playCardSound, type CardSound } from './sound';
 import { saveGame, saveHandOrder, type PracticeSettings } from './storage';
 
-/** A finished trick stays on the table this long before it goes to the winner. */
-export const TRICK_HOLD_MS = 650;
+/** A finished trick stays on the table this long, with the winning card marked, before the sweep. */
+export const TRICK_HOLD_MS = 900;
 /** How long the computer's announced pair is shown. */
-export const ANNOUNCE_FLASH_MS = 900;
-const DEAL_STEP_MS = 105;
-const DRAW_STEP_MS = 170;
-const SWEEP_MS = 320;
+export const ANNOUNCE_FLASH_MS = 1200;
+const OWN_ANNOUNCE_MS = 550;
+const DEAL_STEP_MS = 120;
+const DRAW_STEP_MS = 220;
+/** The trick's two cards fly one after another to the winner's pile (`SWEEP_STAGGER_MS` apart). */
+const SWEEP_MS = 440;
 const CLOSE_CONFIRM_MS = 4000;
+const BEFORE_DEAL_MS = 350;
+/** Extra time after "Atout tauschen", so the swap can be followed. */
+const EXCHANGE_SETTLE_MS = 250;
+const CLOSED_BY_COMPUTER_MS = 1000;
+const CLOSED_BY_PLAYER_MS = 450;
+const GAME_OVER_MS = 800;
 
 export type TablePhase = 'play' | 'result' | 'over';
 
@@ -83,6 +91,8 @@ export class PracticeGame {
 	flash: AnnouncementFlash | null = $state.raw(null);
 	/** Winner of the trick that is being swept off the table. */
 	trickWinner: Seat | null = $state(null);
+	/** Winner of the complete trick still on the table: its card is marked until the sweep. */
+	taker: Seat | null = $state(null);
 	/** Latest line for the screen-reader live region. */
 	message = $state('');
 
@@ -339,13 +349,13 @@ export class PracticeGame {
 						show({ trumpCard: event.unter });
 					}
 					this.#sound('place');
-					await this.#wait(FLIGHT_MS + 120);
+					await this.#wait(FLIGHT_MS + EXCHANGE_SETTLE_MS);
 					break;
 				}
 				case 'talonClosed':
 					show({ talonClosed: true, closedBy: event.seat, strict: true });
 					this.#sound('sweep');
-					await this.#wait(event.seat === 'computer' ? 700 : 350);
+					await this.#wait(event.seat === 'computer' ? CLOSED_BY_COMPUTER_MS : CLOSED_BY_PLAYER_MS);
 					break;
 				case 'announced': {
 					const own = event.seat === 'player';
@@ -353,7 +363,7 @@ export class PracticeGame {
 					if (own) show({ announcements: [...frame.announcements, entry], score: after.score });
 					else show({ opponentAnnouncements: [...frame.opponentAnnouncements, entry] });
 					this.flash = { seat: event.seat, suit: event.suit, points: event.points };
-					await this.#wait(own ? 420 : ANNOUNCE_FLASH_MS);
+					await this.#wait(own ? OWN_ANNOUNCE_MS : ANNOUNCE_FLASH_MS);
 					if (!own) this.flash = null;
 					break;
 				}
@@ -366,12 +376,14 @@ export class PracticeGame {
 					this.flash = null;
 					this.table = [...this.table, { seat: event.seat, card: event.card }];
 					this.#sound('place');
-					await this.#wait(FLIGHT_MS);
+					await this.#wait(PLAY_FLIGHT_MS);
 					break;
 				case 'trickWon':
+					this.taker = event.seat;
 					await this.#wait(TRICK_HOLD_MS);
 					if (epoch !== this.#epoch) return;
 					this.trickWinner = event.seat;
+					this.taker = null;
 					this.table = [];
 					show({
 						tricks: after.tricks,
@@ -405,7 +417,7 @@ export class PracticeGame {
 					break;
 				case 'gameOver':
 					this.flash = null;
-					await this.#wait(450);
+					await this.#wait(GAME_OVER_MS);
 					break;
 			}
 		}
@@ -420,6 +432,7 @@ export class PracticeGame {
 		this.table = [];
 		this.flash = null;
 		this.trickWinner = null;
+		this.taker = null;
 		this.cancel();
 		this.phase = 'play';
 		const opening = `Neues Spiel. Atout ist ${suitName(this.match.deck, target.trump)}. ${
@@ -450,7 +463,7 @@ export class PracticeGame {
 		};
 		this.order = [];
 		this.view = frame;
-		await this.#wait(260);
+		await this.#wait(BEFORE_DEAL_MS);
 
 		const own = target.forehand === 'player';
 		const first = own ? 'own' : 'opp';

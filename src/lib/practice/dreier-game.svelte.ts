@@ -47,24 +47,58 @@ import {
 	type BidChoice,
 	type Decision
 } from './dreier-actions';
-import { bubbleFor, describeDreierEvent, type BubbleTone } from './dreier-narration';
+import {
+	bubbleFor,
+	calloutFor,
+	describeDreierEvent,
+	type BubbleTone,
+	type CalloutText
+} from './dreier-narration';
 import { arrangeHand, moveInOrder, orderedHand, sortHand } from './hand-order';
 import { nextAnnounceSuit } from './keys';
-import { FLIGHT_MS, prefersReducedMotion } from './motion';
+import { FLIGHT_MS, PLAY_FLIGHT_MS, prefersReducedMotion } from './motion';
 import { playCardSound, type CardSound } from './sound';
 import { saveDreierGame, saveDreierHandOrder, type PracticeSettings } from './storage';
 
-/** A finished trick stays on the table this long before it goes to the winner. */
-export const TRICK_HOLD_MS = 700;
+/*
+ * The table's pace. Every step waits long enough to be seen: who called what, who took the talon,
+ * which card won the trick. Franz and Resi also "think" before each action (`COMPUTER_MOVE_DELAY_MS`).
+ */
+/** A finished trick stays on the table this long, with the winning card marked, before the sweep. */
+export const TRICK_HOLD_MS = 1000;
 /** How long an opponent's announced pair is shown. */
-export const ANNOUNCE_FLASH_MS = 900;
+export const ANNOUNCE_FLASH_MS = 1300;
+const OWN_ANNOUNCE_MS = 600;
 /** How long an instant win (Farbenringerl, Herrenschnapser) shows the hand before the result. */
-export const REVEAL_MS = 2200;
-const DEAL_STEP_MS = 95;
-const SWEEP_MS = 320;
+export const REVEAL_MS = 2800;
+const DEAL_STEP_MS = 120;
+/** The trick's cards fly one after another to the winner's pile (`SWEEP_STAGGER_MS` apart). */
+const SWEEP_MS = 480;
 /** Pause after a computer's call, so its bubble is read before the next seat acts. */
-const CALL_PAUSE_MS = 450;
-const OWN_CALL_PAUSE_MS = 150;
+const CALL_PAUSE_MS = 750;
+const OWN_CALL_PAUSE_MS = 300;
+const BEFORE_DEAL_MS = 350;
+const TRUMP_NAMED_MS = 200;
+const TURNED_UP_MS = 1500;
+const REDEAL_MS = 1000;
+/** Extra time after the talon reaches the declarer's hand, and after the discard. */
+const TALON_SETTLE_MS = 350;
+const DISCARD_SETTLE_MS = 300;
+const CONTRACT_FIXED_MS = 600;
+const DOUBLING_MS = 250;
+const GAME_OVER_MS = 800;
+/*
+ * A callout (a big call in the middle of the table) stays this long; a tap skips it. The contract
+ * and the start of play stay longer, then fly into the banner, which glows as they land.
+ */
+const CALLOUT_MS = 1500;
+const OWN_CALLOUT_MS = 850;
+const CONTRACT_CALLOUT_MS = 2000;
+const START_CALLOUT_MS = 2300;
+/** Until a callout has faded out, or (contract, start) has nearly reached the banner. */
+const CALLOUT_EXIT_MS = 200;
+const CALLOUT_LAND_MS = 450;
+const BANNER_SETTLE_MS = 350;
 
 export type DreierTablePhase = 'play' | 'result' | 'over';
 
@@ -77,6 +111,11 @@ export interface Bubble {
 	text: string;
 	tone: BubbleTone;
 	/** Changes with every call, so a repeated "Weiter" pops again. */
+	id: number;
+}
+
+/** A callout on screen; `id` changes with every callout, so the same call pops again. */
+export interface Callout extends CalloutText {
 	id: number;
 }
 
@@ -120,9 +159,15 @@ export class DreierGame {
 	dealing = $state(false);
 	/** The latest call of each seat, shown as a speech bubble. */
 	bubbles: Partial<Record<Seat, Bubble>> = $state.raw({});
+	/** The announcement shown large in the middle of the table. */
+	callout: Callout | null = $state.raw(null);
+	/** Counts the callouts that landed in the contract banner; each one makes it glow. */
+	bannerPulse = $state(0);
 	flash: SeatFlash | null = $state.raw(null);
 	/** Winner of the trick that is being swept off the table. */
 	trickWinner: Seat | null = $state(null);
+	/** Winner of the complete trick still on the table: its card is marked until the sweep. */
+	taker: Seat | null = $state(null);
 	/** The turned-up card while it lies face up in the middle (before it is dealt to Vorhand). */
 	turnUpCard: Card | null = $state.raw(null);
 	/** An instant win, a missing Ringerl or "Auflegen": the declarer's hand shown to everyone. */
@@ -174,6 +219,8 @@ export class DreierGame {
 	#settings: () => PracticeSettings;
 	#epoch = 0;
 	#timers: ReturnType<typeof setTimeout>[] = [];
+	/** Ends the current callout early (a tap on it, or Enter). */
+	#skip: (() => void) | null = null;
 	#liveToggle = false;
 	#bubbleId = 0;
 	/** The trump the hand was last fully sorted by (undefined: not sorted yet). */
@@ -343,6 +390,10 @@ export class DreierGame {
 
 	/** Enter: the action of the button marked with the Enter hint ("Weiter" in most phases). */
 	primary(): void {
+		if (this.callout) {
+			this.skipCallout();
+			return;
+		}
 		switch (this.decision) {
 			case 'bid':
 				if (this.bidPick) this.bid();
@@ -360,6 +411,11 @@ export class DreierGame {
 				this.noDouble();
 				break;
 		}
+	}
+
+	/** Lets the callout on screen go at once. */
+	skipCallout(): void {
+		this.#skip?.();
 	}
 
 	/** Escape: drops an announcement, picks or the open raise list. */
@@ -387,6 +443,7 @@ export class DreierGame {
 		this.thinking = null;
 		this.dealing = false;
 		this.flash = null;
+		this.callout = null;
 		this.claimable = false;
 		this.cancel();
 		this.phase = 'over';
@@ -447,6 +504,43 @@ export class DreierGame {
 			}, ms);
 			this.#timers.push(timer);
 		});
+	}
+
+	/** Like `#wait`, but `skipCallout` ends it early. */
+	#hold(ms: number): Promise<void> {
+		return new Promise((resolve) => {
+			const finish = () => {
+				clearTimeout(timer);
+				this.#timers = this.#timers.filter((other) => other !== timer);
+				if (this.#skip === finish) this.#skip = null;
+				resolve();
+			};
+			const timer = setTimeout(finish, ms);
+			this.#timers.push(timer);
+			this.#skip = finish;
+		});
+	}
+
+	/** Shows a callout, holds it, then lets it fade out or fly into the banner. */
+	async #showCallout(text: CalloutText): Promise<void> {
+		const own = text.seat === 'player';
+		const hold = {
+			call: own ? OWN_CALLOUT_MS : CALLOUT_MS,
+			double: own ? OWN_CALLOUT_MS : CALLOUT_MS,
+			contract: CONTRACT_CALLOUT_MS,
+			start: START_CALLOUT_MS
+		}[text.kind];
+		this.callout = { ...text, id: ++this.#bubbleId };
+		await this.#hold(hold);
+		this.callout = null;
+		const lands = text.kind === 'contract' || text.kind === 'start';
+		await this.#wait(lands ? CALLOUT_LAND_MS : CALLOUT_EXIT_MS);
+		if (lands) this.bannerPulse++;
+	}
+
+	/** Shows the event's callout if it has one, else waits `pause`. */
+	#callOrPause(text: CalloutText | null, pause: number): Promise<void> {
+		return text ? this.#showCallout(text) : this.#wait(pause);
 	}
 
 	#resetChoices(): void {
@@ -585,6 +679,7 @@ export class DreierGame {
 			const call = bubbleFor(event, deck);
 			if (call) this.#bubble(call.seat, call.text, call.tone);
 			const pause = call?.seat === 'player' ? OWN_CALL_PAUSE_MS : CALL_PAUSE_MS;
+			const callout = calloutFor(event, deck, frame);
 
 			switch (event.type) {
 				case 'dealt': {
@@ -622,15 +717,16 @@ export class DreierGame {
 				case 'trumpNamed':
 					show({ trump: event.suit });
 					this.#arrange(frame.hand, frame);
-					await this.#wait(pause + 200);
+					await this.#callOrPause(callout, pause + TRUMP_NAMED_MS);
 					break;
 				case 'trumpTurnedUp':
 					show({ trump: event.suit, turnedUp: event.card });
 					this.turnUpCard = event.card;
 					this.#sound('place');
-					await this.#wait(1100);
+					await this.#wait(TURNED_UP_MS);
 					break;
 				case 'redealt':
+					if (callout) await this.#showCallout(callout);
 					show({
 						hand: [],
 						handCounts: { player: 0, franz: 0, resi: 0 },
@@ -639,7 +735,7 @@ export class DreierGame {
 					});
 					this.order = [];
 					this.#sound('sweep');
-					await this.#wait(700);
+					await this.#wait(REDEAL_MS);
 					this.bubbles = {};
 					break;
 				case 'bid':
@@ -647,13 +743,15 @@ export class DreierGame {
 				case 'talonSkipped':
 				case 'noDouble':
 					if (event.type === 'talonSkipped') show({ withoutTalon: true });
-					await this.#wait(pause);
+					await this.#callOrPause(callout, pause);
 					break;
 				case 'auctionWon':
 				case 'allPassed': {
 					const declarer = event.seat;
 					const contract: ContractId = event.type === 'allPassed' ? 'normal' : event.contract;
 					const withoutTalon = event.type === 'auctionWon' && event.withoutTalon;
+					// The contract flies into the banner, which shows it from then on.
+					if (callout) await this.#showCallout(callout);
 					show({
 						declarer,
 						contract,
@@ -665,7 +763,7 @@ export class DreierGame {
 								? null
 								: ((['franz', 'resi'] as const).find((seat) => seat !== declarer) ?? null)
 					});
-					await this.#wait(500);
+					await this.#wait(BANNER_SETTLE_MS);
 					break;
 				}
 				case 'talonTaken':
@@ -683,7 +781,7 @@ export class DreierGame {
 						});
 					}
 					this.#sound('deal');
-					await this.#wait(FLIGHT_MS + 150);
+					await this.#wait(FLIGHT_MS + TALON_SETTLE_MS);
 					break;
 				case 'discarded':
 					if (event.seat === 'player') {
@@ -700,14 +798,14 @@ export class DreierGame {
 						});
 					}
 					this.#sound('place');
-					await this.#wait(FLIGHT_MS + 100);
+					await this.#wait(FLIGHT_MS + DISCARD_SETTLE_MS);
 					break;
 				case 'raised':
 					show({
 						contract: event.contract,
 						contractTrump: CONTRACTS[event.contract].trump ? frame.trump : null
 					});
-					await this.#wait(pause);
+					await this.#callOrPause(callout, pause);
 					break;
 				case 'kept':
 					break;
@@ -718,21 +816,23 @@ export class DreierGame {
 						contractTrump: CONTRACTS[event.contract].trump ? frame.trump : null
 					});
 					this.#arrange(frame.hand, frame);
-					await this.#wait(350);
+					await this.#wait(CONTRACT_FIXED_MS);
 					this.bubbles = {};
 					break;
 				case 'kontra':
 					show({ kontraBy: event.seat, multiplier: event.multiplier });
-					await this.#wait(pause + 250);
+					await this.#callOrPause(callout, pause + DOUBLING_MS);
 					break;
 				case 're':
 					show({ reBy: event.seat, multiplier: event.multiplier });
-					await this.#wait(pause + 250);
+					await this.#callOrPause(callout, pause + DOUBLING_MS);
 					break;
 				case 'playStarted':
-					await this.#wait(300);
+					// Who plays what, and who leads: shown large, then it flies into the banner.
 					this.bubbles = {};
+					if (callout) await this.#showCallout(callout);
 					show({ phase: 'play', leader: event.leader });
+					await this.#wait(BANNER_SETTLE_MS);
 					break;
 				case 'instantWin':
 				case 'ringerlMissing':
@@ -753,7 +853,7 @@ export class DreierGame {
 						sideScore: own ? after.sideScore : frame.sideScore
 					});
 					this.flash = { seat: event.seat, suit: event.suit, points: event.points };
-					await this.#wait(own ? 420 : ANNOUNCE_FLASH_MS);
+					await this.#wait(own ? OWN_ANNOUNCE_MS : ANNOUNCE_FLASH_MS);
 					if (!own) this.flash = null;
 					break;
 				}
@@ -766,12 +866,14 @@ export class DreierGame {
 					this.flash = null;
 					this.table = [...this.table, { seat: event.seat, card: event.card }];
 					this.#sound('place');
-					await this.#wait(FLIGHT_MS);
+					await this.#wait(PLAY_FLIGHT_MS);
 					break;
 				case 'trickWon':
+					this.taker = event.seat;
 					await this.#wait(TRICK_HOLD_MS);
 					if (epoch !== this.#epoch) return;
 					this.trickWinner = event.seat;
+					this.taker = null;
 					this.table = [];
 					show({
 						trickCount: after.trickCount,
@@ -788,7 +890,7 @@ export class DreierGame {
 					break;
 				case 'gameOver':
 					this.flash = null;
-					await this.#wait(450);
+					await this.#wait(GAME_OVER_MS);
 					break;
 			}
 		}
@@ -801,6 +903,8 @@ export class DreierGame {
 		this.table = [];
 		this.flash = null;
 		this.trickWinner = null;
+		this.taker = null;
+		this.callout = null;
 		this.reveal = null;
 		this.claimable = false;
 		this.turnUpCard = null;
@@ -837,7 +941,7 @@ export class DreierGame {
 			legalActions: [],
 			turn: null
 		};
-		await this.#wait(260);
+		await this.#wait(BEFORE_DEAL_MS);
 		if (epoch !== this.#epoch) return;
 		try {
 			await this.#present(eventsFor(openingEvents(this.match.current), 'player'), target, epoch);

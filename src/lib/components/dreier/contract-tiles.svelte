@@ -18,7 +18,10 @@
 <script lang="ts">
 	import { Info } from '@lucide/svelte';
 
-	/** Contracts as tiles: tap to pick (value on the right), ⓘ opens the rules at that contract. */
+	/**
+	 * Contracts as tiles: tap to pick (value on the right), ⓘ opens the rules at that contract. They
+	 * come in one after another when the list appears.
+	 */
 	let {
 		tiles,
 		picked,
@@ -35,9 +38,9 @@
 </script>
 
 <ul class="tiles" aria-label={label}>
-	{#each tiles as tile (tile.contract)}
+	{#each tiles as tile, i (tile.contract)}
 		{@const active = picked === tile.contract}
-		<li class="tile" class:active>
+		<li class="tile" class:active style:--i={i}>
 			<button
 				type="button"
 				class="pick"
@@ -99,6 +102,21 @@
 			0 2px 0 var(--paper-edge),
 			0 6px 14px rgb(0 0 0 / 0.18);
 		color: var(--ink);
+		animation: deal 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+		animation-delay: calc(120ms + var(--i) * 45ms);
+	}
+
+	@keyframes deal {
+		from {
+			opacity: 0;
+			transform: translateY(12px) scale(0.94);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.tile {
+			animation: none;
+		}
 	}
 
 	.tile.active {

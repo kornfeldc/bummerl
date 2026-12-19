@@ -16,8 +16,8 @@ import type { DreierRequest, DreierResponse } from './protocol';
 
 export type { AiStanding } from './helpers';
 
-/** The pause the UI should leave before showing each computer action (about 0.6 s). */
-export const COMPUTER_MOVE_DELAY_MS = 600;
+/** How long Franz and Resi "think" before each action (about 0.9 s), so every step can be followed. */
+export const COMPUTER_MOVE_DELAY_MS = 900;
 
 interface Pending {
 	resolve: (reply: DreierResponse) => void;

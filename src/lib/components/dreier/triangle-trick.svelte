@@ -3,18 +3,25 @@
 	import TrickSlot from '$lib/components/practice/trick-slot.svelte';
 	import { SEAT_NAMES, type Seat } from '$lib/dreier';
 	import type { DreierTableCard, Reveal } from '$lib/practice/dreier-game.svelte';
-	import type { Anchors, FlightParams, Flights } from '$lib/practice/motion';
+	import {
+		SWEEP_STAGGER_MS,
+		type Anchors,
+		type FlightParams,
+		type Flights
+	} from '$lib/practice/motion';
 	import { cardKey, type DeckStyle } from '$lib/schnapsen/cards';
 
 	/**
 	 * The current trick as a triangle: Franz's card top left, Resi's top right, yours at the bottom.
-	 * A dashed slot shows where the next card goes (centred while the trick is empty). An instant
-	 * win shows the declarer's whole hand here instead.
+	 * A dashed slot shows where the next card goes (centred while the trick is empty). Once the
+	 * trick is complete, the winning card is marked (`taker`) until the cards fly, one after another,
+	 * to the winner. An instant win shows the declarer's whole hand here instead.
 	 */
 	let {
 		table,
 		deck,
 		trickWinner,
+		taker = null,
 		slotText,
 		slotAtPlayer = false,
 		caption,
@@ -26,6 +33,8 @@
 		table: DreierTableCard[];
 		deck: DeckStyle;
 		trickWinner: Seat | null;
+		/** Winner of the complete trick on the table, whose card is marked. */
+		taker?: Seat | null;
 		slotText: string;
 		/** Show the slot at your place (the trick has cards and it is your turn). */
 		slotAtPlayer?: boolean;
@@ -63,9 +72,10 @@
 			{#each table as entry, i (cardKey(entry.card))}
 				<div
 					class="played {entry.seat}"
-					style:z-index={i + 1}
-					in:receive={{ key: cardKey(entry.card), from: fromSeat(entry.seat) }}
-					out:send={{ key: cardKey(entry.card), to: toWinner }}
+					class:taking={entry.seat === taker}
+					style:z-index={entry.seat === taker ? 10 : i + 1}
+					in:receive={{ key: cardKey(entry.card), from: fromSeat(entry.seat), quick: true }}
+					out:send={{ key: cardKey(entry.card), to: toWinner, delay: i * SWEEP_STAGGER_MS }}
 				>
 					<div class="tilt">
 						<PlayingCard {deck} card={entry.card} />
@@ -98,7 +108,7 @@
 		position: absolute;
 		top: calc(var(--card-w) * 0.425);
 		left: calc(var(--card-w) * 0.65);
-		transition: top 200ms ease;
+		transition: top 260ms ease;
 	}
 
 	/* Your place lies under the lower edge of the top cards, so its hint sits low in the slot. */
@@ -134,8 +144,21 @@
 	.tilt {
 		border-radius: 6% / 3.75%;
 		box-shadow:
+			0 0 0 0 transparent,
 			0 1px 1px rgb(0 0 0 / 0.25),
 			0 10px 22px rgb(0 0 0 / 0.32);
+		transition:
+			scale 280ms cubic-bezier(0.3, 1.3, 0.5, 1),
+			box-shadow 280ms ease;
+	}
+
+	/* The card that takes the trick: lifted a little, with a ring. */
+	.taking .tilt {
+		scale: 1.07;
+		box-shadow:
+			0 0 0 3px var(--orange-soft),
+			0 1px 1px rgb(0 0 0 / 0.25),
+			0 14px 26px rgb(0 0 0 / 0.38);
 	}
 
 	.franz .tilt {
@@ -164,8 +187,8 @@
 		margin-left: calc(var(--card-w) * -0.55);
 		border-radius: 6% / 3.75%;
 		box-shadow: 0 6px 16px rgb(0 0 0 / 0.32);
-		animation: deal 320ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
-		animation-delay: calc(var(--i) * 90ms);
+		animation: deal 440ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+		animation-delay: calc(var(--i) * 130ms);
 	}
 
 	.shown:first-child {
@@ -198,7 +221,8 @@
 			animation: none;
 		}
 
-		.slot-pos {
+		.slot-pos,
+		.tilt {
 			transition: none;
 		}
 	}

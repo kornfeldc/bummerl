@@ -1,16 +1,18 @@
 /**
  * German texts for the three-player table: one line per (already redacted) engine event for the
- * screen-reader live region, e.g. "Resi sagt Gang an.", and the short speech bubbles at the seats
- * ("Gang", "Weiter", "Kontra!"). Never pass events that were not run through `eventsFor`.
+ * screen-reader live region, e.g. "Resi sagt Gang an.", the short speech bubbles at the seats
+ * ("Gang", "Weiter", "Kontra!") and the big callouts in the middle of the table ("Franz sagt an:
+ * Bettler"). Never pass events that were not run through `eventsFor`.
  */
-import { cardName, suitName, type DeckStyle } from '$lib/schnapsen/cards';
+import { cardName, suitName, type DeckStyle, type Suit } from '$lib/schnapsen/cards';
 import {
 	CONTRACTS,
 	describeResultLine,
 	SEAT_NAMES,
 	type ContractId,
 	type GameEvent,
-	type Seat
+	type Seat,
+	type SeatView
 } from '$lib/dreier';
 import { contractLabel } from './dreier-actions';
 
@@ -59,8 +61,8 @@ export function describeDreierEvent(event: GameEvent, deck: DeckStyle): string |
 			return `${seatSays(event.seat, 'spielst', 'spielt')} ohne Talon.`;
 		case 'discarded': {
 			const [a, b] = event.cards;
-			if (a && b) return `Du drückst ${cardName(deck, a)} und ${cardName(deck, b)}.`;
-			return `${seatSays(event.seat, 'drückst', 'drückt')} zwei Karten.`;
+			if (a && b) return `Du legst ${cardName(deck, a)} und ${cardName(deck, b)} weg.`;
+			return `${seatSays(event.seat, 'legst', 'legt')} zwei Karten weg.`;
 		}
 		case 'raised':
 			return `${seatSays(event.seat, 'erhöhst', 'erhöht')} auf ${accusative(event.contract)}.`;
@@ -136,6 +138,136 @@ export function bubbleFor(event: GameEvent, deck: DeckStyle): BubbleText | null 
 			return { seat: event.seat, text: 'Re!', tone: 'double' };
 		case 'claimed':
 			return { seat: event.seat, text: 'Aufgelegt!', tone: 'call' };
+		default:
+			return null;
+	}
+}
+
+/**
+ * How a callout looks: an announcement in the auction, a Kontra or Re, the contract the auction
+ * ended with, or the start of play (contract and who leads). The last two fly into the banner.
+ */
+export type CalloutKind = 'call' | 'double' | 'contract' | 'start';
+
+export interface CalloutChip {
+	text: string;
+	suit?: Suit;
+	tone?: 'muted' | 'hot';
+}
+
+export interface CalloutText {
+	/** Who speaks; the callout comes out of this seat's cards. */
+	seat: Seat;
+	kind: CalloutKind;
+	/** "Franz sagt an". */
+	label: string;
+	/** "Bettler", shown large. */
+	title: string;
+	/** A suit icon before the title (the trump just named). */
+	suit?: Suit;
+	chips: CalloutChip[];
+	/** "Resi spielt aus". */
+	footer?: string;
+}
+
+/** What the table showed before the event; the contract callouts take trump and declarer from it. */
+export type CalloutTable = Pick<SeatView, 'trump' | 'declarer' | 'contractTrump' | 'withoutTalon'>;
+
+function contractChips(
+	trump: Suit | null,
+	withoutTalon: boolean,
+	double: 'Kontra' | 'Re' | null
+): CalloutChip[] {
+	const chips: CalloutChip[] = [
+		trump ? { text: 'Atout', suit: trump } : { text: 'kein Atout', tone: 'muted' }
+	];
+	if (withoutTalon) chips.push({ text: 'ohne Talon' });
+	if (double) chips.push({ text: double, tone: 'hot' });
+	return chips;
+}
+
+/** The big callout in the middle of the table for an announcement, or null for other events. */
+export function calloutFor(
+	event: GameEvent,
+	deck: DeckStyle,
+	table: CalloutTable
+): CalloutText | null {
+	switch (event.type) {
+		case 'trumpNamed':
+			return {
+				seat: event.seat,
+				kind: 'call',
+				label: seatSays(event.seat, 'wählst Atout', 'wählt Atout'),
+				title: suitName(deck, event.suit),
+				suit: event.suit,
+				chips: []
+			};
+		case 'redealt':
+			return {
+				seat: event.seat,
+				kind: 'call',
+				label: `${seatSays(event.seat, 'hast', 'hat')} drei Unter`,
+				title: 'Neu geben',
+				chips: []
+			};
+		case 'bid':
+			return {
+				seat: event.seat,
+				kind: 'call',
+				label: seatSays(event.seat, 'sagst an', 'sagt an'),
+				title: CONTRACTS[event.contract].name,
+				chips: event.withoutTalon ? [{ text: 'ohne Talon' }] : []
+			};
+		case 'talonSkipped':
+			return {
+				seat: event.seat,
+				kind: 'call',
+				label: seatSays(event.seat, 'spielst', 'spielt'),
+				title: 'Ohne Talon',
+				chips: []
+			};
+		case 'raised':
+			return {
+				seat: event.seat,
+				kind: 'call',
+				label: seatSays(event.seat, 'erhöhst auf', 'erhöht auf'),
+				title: CONTRACTS[event.contract].name,
+				chips: []
+			};
+		case 'kontra':
+		case 're':
+			return {
+				seat: event.seat,
+				kind: 'double',
+				label: seatSays(event.seat, 'sagst', 'sagt'),
+				title: event.type === 'kontra' ? 'Kontra!' : 'Re!',
+				chips: []
+			};
+		case 'auctionWon':
+		case 'allPassed': {
+			const contract: ContractId = event.type === 'allPassed' ? 'normal' : event.contract;
+			const withoutTalon = event.type === 'auctionWon' && event.withoutTalon;
+			const plays = seatSays(event.seat, 'spielst', 'spielt');
+			return {
+				seat: event.seat,
+				kind: 'contract',
+				label: event.type === 'allPassed' ? `Alle weiter · ${plays}` : plays,
+				title: CONTRACTS[contract].name,
+				chips: contractChips(CONTRACTS[contract].trump ? table.trump : null, withoutTalon, null)
+			};
+		}
+		case 'playStarted': {
+			if (table.declarer === null) return null;
+			const double = event.multiplier === 4 ? 'Re' : event.multiplier === 2 ? 'Kontra' : null;
+			return {
+				seat: table.declarer,
+				kind: 'start',
+				label: seatSays(table.declarer, 'spielst', 'spielt'),
+				title: CONTRACTS[event.contract].name,
+				chips: contractChips(table.contractTrump, table.withoutTalon, double),
+				footer: seatSays(event.leader, 'spielst aus', 'spielt aus')
+			};
+		}
 		default:
 			return null;
 	}

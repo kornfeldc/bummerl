@@ -12,6 +12,7 @@
 	import type { PracticeSettings } from '$lib/practice/storage';
 	import { rankName } from '$lib/schnapsen/cards';
 	import ActionRow from './action-row.svelte';
+	import CallOut from './call-out.svelte';
 	import ContractBanner from './contract-banner.svelte';
 	import DecisionPanel from './decision-panel.svelte';
 	import DreierResultSheet from './dreier-result-sheet.svelte';
@@ -43,6 +44,8 @@
 
 	const flights = createFlights();
 	const anchors = createAnchors();
+	// Directives need a plain identifier.
+	const mark = (node: HTMLElement, name: string) => anchors.mark(node, name);
 
 	let sheet = $state<'settings' | 'resign' | 'tricks' | 'rules' | null>(null);
 	let rulesAnchor = $state<ContractId | null>(null);
@@ -73,7 +76,7 @@
 				if (game.announceSuit) return `${pairNames} spielen`;
 				return game.table.length === 0 ? 'Du spielst aus' : 'Du bist dran';
 			case 'discard':
-				return 'Zwei Karten drücken';
+				return 'Zwei Karten weglegen';
 			case 'talon':
 				return 'Talon nehmen?';
 			case 'raise':
@@ -91,7 +94,7 @@
 			case 'trump':
 				return `${name} wählt Atout`;
 			case 'discard':
-				return `${name} drückt`;
+				return `${name} legt weg`;
 			case 'play':
 				return match.current.trick.length === 0 ? `${name} spielt aus` : '';
 			default:
@@ -101,6 +104,8 @@
 
 	const caption = $derived.by(() => {
 		if (game.phase !== 'play' || game.dealing || view.phase !== 'play') return '';
+		if (game.taker)
+			return game.taker === 'player' ? 'Dein Stich' : `Stich für ${SEAT_NAMES[game.taker]}`;
 		if (game.thinking && game.table.length > 0) return `${thinker} überlegt`;
 		return '';
 	});
@@ -200,7 +205,9 @@
 				{/each}
 			</div>
 
-			<div class="banner"><ContractBanner {view} {deck} /></div>
+			<div class="banner" use:mark={'banner'}>
+				<ContractBanner {view} {deck} pulse={game.bannerPulse} />
+			</div>
 
 			<div class="center">
 				{#if panelShown}
@@ -211,6 +218,7 @@
 						table={game.table}
 						{deck}
 						trickWinner={game.trickWinner}
+						taker={game.taker}
 						{slotText}
 						slotAtPlayer={decision === 'play' && game.table.length > 0}
 						{caption}
@@ -220,11 +228,13 @@
 						{anchors}
 					/>
 				{/if}
+				<CallOut callout={game.callout} {deck} {anchors} onskip={() => game.skipCallout()} />
 			</div>
 
 			<div class="controls">
 				<div class="status">
-					{#if game.bubbles.player}
+					<!-- Your call shows as a callout first; the bubble keeps it once the callout has gone. -->
+					{#if game.bubbles.player && game.callout?.seat !== 'player'}
 						<div class="own-bubble"><SpeechBubble bubble={game.bubbles.player} tail="down" /></div>
 					{/if}
 					<DreierStatus

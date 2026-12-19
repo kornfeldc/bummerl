@@ -7,7 +7,7 @@
 			'Entsteht, wenn alle weiter sagen: Vorhand spielt allein. Wer zuerst 66 Augen hat (Stiche plus 20 und 40), gewinnt. Das zählt 1, gegen weniger als 33 Augen 2 und gegen keinen Stich 3 Punkte. Hat nach sechs Stichen niemand 66, gewinnt der letzte Stich 1 Punkt.',
 		bettler: 'Du darfst keinen einzigen Stich machen. Es gibt kein Atout.',
 		assBettler:
-			'Wie der Bettler: kein Stich, kein Atout. Ansagen darfst du ihn nur mit einem Ass, und ein Ass muss in der Hand bleiben, auch beim Drücken.',
+			'Wie der Bettler: kein Stich, kein Atout. Ansagen darfst du ihn nur mit einem Ass, und ein Ass muss in der Hand bleiben, auch beim Weglegen.',
 		schnapser:
 			'Mit Atout. Du musst jeden Stich machen, bis du gewonnen hast: mit 66 Augen in den ersten vier Stichen, mit drei Stichen und einem Zwanziger oder mit zwei Stichen und einem Vierziger.',
 		gang: 'Ohne Atout. Du musst alle sechs Stiche machen.',
@@ -151,10 +151,10 @@
 			das Normalspiel.
 		</p>
 
-		<h3>Talon und Drücken</h3>
+		<h3>Talon und Weglegen</h3>
 		<p>
-			Wer mit Talon spielt, nimmt die zwei Karten auf, ohne sie zu zeigen, und drückt danach zwei
-			beliebige Karten verdeckt weg. Gedrückte Karten zählen für niemanden. Danach darf er auf ein
+			Wer mit Talon spielt, nimmt die zwei Karten auf, ohne sie zu zeigen, und legt danach zwei
+			beliebige Karten verdeckt weg. Weggelegte Karten zählen für niemanden. Danach darf er auf ein
 			höheres Spiel erhöhen, das er ansagen dürfte.
 		</p>
 		<p>
@@ -199,7 +199,7 @@
 			Ist dem Alleinspieler sein angesagtes Spiel sicher, darf er auflegen: Er legt die Karten hin
 			und gewinnt sofort. Sicher heißt, dass er gewinnt, wie immer die übrigen Karten verteilt sind
 			und wie immer die Gegenspieler spielen. Er darf dabei nur wissen, was er gesehen hat: seine
-			Karten, was er gedrückt hat und was im Spiel schon gefallen ist. Raten zählt nicht.
+			Karten, was er weggelegt hat und was im Spiel schon gefallen ist. Raten zählt nicht.
 		</p>
 		<p>
 			Der Knopf „Auflegen“ erscheint, wenn du am Zug bist und dein Spiel sicher ist. Franz und Resi

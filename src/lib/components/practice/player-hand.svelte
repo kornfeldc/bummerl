@@ -248,7 +248,7 @@
 		return `translate: ${shiftFor(index)}px ${arc(index, count)}px; rotate: ${fanAngle(index, count)}deg;`;
 	}
 
-	const flipDuration = $derived(instant || prefersReducedMotion() ? 0 : 260);
+	const flipDuration = $derived(instant || prefersReducedMotion() ? 0 : 320);
 </script>
 
 <ol

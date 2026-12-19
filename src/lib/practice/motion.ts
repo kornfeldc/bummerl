@@ -3,18 +3,31 @@
  * with a key leaves (`send`) while another with the same key arrives (`receive`), the new element
  * flies from the old one's place (hand → table, talon → hand, Atout tauschen). Without a partner,
  * a card flies from (`from`) or to (`to`) an anchor such as the talon or the winner's tricks.
- * Cards move at a fixed speed; with `prefers-reduced-motion` they appear without animation.
+ * Cards move at a fixed speed, start gently, lift a little mid-flight and land softly. A card
+ * played to the trick (`quick`) moves at the brisker pace of a real throw. With
+ * `prefers-reduced-motion` cards appear without animation.
  */
 import { cubicInOut, cubicOut } from 'svelte/easing';
 import type { TransitionConfig } from 'svelte/transition';
 
-/** Pixels per millisecond. */
-const SPEED = 1.5;
-const MIN_FLIGHT_MS = 220;
-const MAX_FLIGHT_MS = 560;
+interface Pace {
+	/** Pixels per millisecond. */
+	speed: number;
+	min: number;
+	max: number;
+}
+
+const GLIDE: Pace = { speed: 1.1, min: 300, max: 720 };
+const QUICK: Pace = { speed: 1.5, min: 220, max: 560 };
+/** How much a gliding card grows mid-flight, as if lifted off the table. */
+const LIFT = 0.05;
 
 /** The usual flight time, for the controller's pauses. */
-export const FLIGHT_MS = 420;
+export const FLIGHT_MS = 540;
+/** The usual flight time of a card played to the trick. */
+export const PLAY_FLIGHT_MS = 420;
+/** A finished trick's cards leave one after another, this far apart. */
+export const SWEEP_STAGGER_MS = 70;
 
 export function prefersReducedMotion(): boolean {
 	try {
@@ -33,14 +46,21 @@ export interface FlightParams {
 	/** Fallback target for a leaving card without a partner. */
 	to?: RectSource;
 	delay?: number;
+	/** A card played to the trick: the brisker pace, without the lift. */
+	quick?: boolean;
 }
 
 function centre(rect: DOMRect) {
 	return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
-function flightDuration(distance: number): number {
-	return Math.round(Math.min(MAX_FLIGHT_MS, Math.max(MIN_FLIGHT_MS, distance / SPEED)));
+function flightDuration(distance: number, pace: Pace): number {
+	return Math.round(Math.min(pace.max, Math.max(pace.min, distance / pace.speed)));
+}
+
+/** Arriving cards: a softer start than `cubicOut`, with the same gentle landing. */
+function glide(t: number): number {
+	return (cubicInOut(t) + cubicOut(t)) / 2;
 }
 
 function baseTransform(node: Element): string {
@@ -49,7 +69,13 @@ function baseTransform(node: Element): string {
 }
 
 /** Moves `node` between its own place and `other` (arriving: from `other`; leaving: to `other`). */
-function fly(node: Element, other: DOMRect, arriving: boolean, delay = 0): TransitionConfig {
+function fly(
+	node: Element,
+	other: DOMRect,
+	arriving: boolean,
+	delay = 0,
+	quick = false
+): TransitionConfig {
 	const own = node.getBoundingClientRect();
 	if (prefersReducedMotion() || own.width === 0 || other.width === 0) return { duration: 0 };
 	const a = centre(own);
@@ -58,12 +84,13 @@ function fly(node: Element, other: DOMRect, arriving: boolean, delay = 0): Trans
 	const dy = b.y - a.y;
 	const scale = Math.min(1.6, Math.max(0.25, other.width / own.width));
 	const base = baseTransform(node);
+	const lift = quick ? 0 : LIFT;
 	return {
 		delay,
-		duration: flightDuration(Math.hypot(dx, dy)),
-		easing: arriving ? cubicOut : cubicInOut,
+		duration: flightDuration(Math.hypot(dx, dy), quick ? QUICK : GLIDE),
+		easing: arriving ? (quick ? cubicOut : glide) : cubicInOut,
 		css: (t, u) => {
-			const s = t + u * scale;
+			const s = (t + u * scale) * (1 + lift * Math.sin(Math.PI * t));
 			const fade = arriving ? 1 : Math.min(1, t * 4);
 			return `transform: translate(${u * dx}px, ${u * dy}px) ${base} scale(${s}); opacity: ${fade};`;
 		}
@@ -74,7 +101,7 @@ function appear(delay = 0): TransitionConfig {
 	if (prefersReducedMotion()) return { duration: 0 };
 	return {
 		delay,
-		duration: 200,
+		duration: 260,
 		easing: cubicOut,
 		css: (t) => `opacity: ${t}; transform: scale(${0.9 + t * 0.1});`
 	};
@@ -97,7 +124,7 @@ export function createFlights() {
 				}
 				leaving.delete(params.key);
 				const target = params.to?.();
-				return target ? fly(node, target, false, params.delay) : appear(params.delay);
+				return target ? fly(node, target, false, params.delay, params.quick) : appear(params.delay);
 			} catch {
 				return { duration: 0 };
 			}
@@ -115,10 +142,11 @@ export function createFlights() {
 					const rect = partner.node.isConnected
 						? partner.node.getBoundingClientRect()
 						: partner.rect;
-					return fly(node, rect.width > 0 ? rect : partner.rect, true, params.delay);
+					const from = rect.width > 0 ? rect : partner.rect;
+					return fly(node, from, true, params.delay, params.quick);
 				}
 				const origin = params.from?.();
-				return origin ? fly(node, origin, true, params.delay) : appear(params.delay);
+				return origin ? fly(node, origin, true, params.delay, params.quick) : appear(params.delay);
 			} catch {
 				return { duration: 0 };
 			}

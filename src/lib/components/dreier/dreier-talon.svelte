@@ -41,7 +41,7 @@
 
 	const caption = $derived.by(() => {
 		if (view.stockCount > 0) return 'Stapel';
-		if (view.discardCount > 0) return 'Gedrückt';
+		if (view.discardCount > 0) return 'Weggelegt';
 		if (view.talonCount > 0 && (view.phase === 'play' || view.phase === 'done')) {
 			return 'Talon zählt nicht';
 		}
@@ -49,7 +49,7 @@
 	});
 	const label = $derived.by(() => {
 		if (view.stockCount > 0) return `Stapel mit ${view.stockCount} Karten.`;
-		if (view.discardCount > 0) return 'Zwei gedrückte Karten, sie zählen für niemanden.';
+		if (view.discardCount > 0) return 'Zwei weggelegte Karten, sie zählen für niemanden.';
 		if (view.talonCount > 0) return 'Talon mit zwei verdeckten Karten.';
 		return 'Der Talon ist aufgenommen.';
 	});

@@ -10,8 +10,8 @@ import type { SeatView } from '../view';
 import { chooseComputerAction } from './index';
 import type { ComputerRequest, ComputerResponse } from './protocol';
 
-/** The pause the UI should leave before showing each computer move (spec: about 0.6 s). */
-export const COMPUTER_MOVE_DELAY_MS = 600;
+/** The pause the UI should leave before showing each computer move (spec: about 0.85 s). */
+export const COMPUTER_MOVE_DELAY_MS = 850;
 
 interface Pending {
 	resolve: (action: Action) => void;

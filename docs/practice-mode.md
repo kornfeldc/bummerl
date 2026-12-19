@@ -53,7 +53,7 @@ The rules are fixed. There are no rule options.
 
 On screen the computer is called **Resi** (since 2026-12-19, see `docs/dreierschnapsen.md`): "Gegen Resi", "Resi spielt aus", "Du 7 : 7 Resi", "1. Stich Resi". Code identifiers keep the `computer` seat.
 
-Three levels: `leicht`, `mittel` (the default) and `schwer`. The computer waits about 0.6 s before each move. At no level does it see the player's hand or the talon order. It only uses what a player could know. Like the player, it may look at the opponent's first trick, and it remembers every card played on the table.
+Three levels: `leicht`, `mittel` (the default) and `schwer`. The computer waits about 0.85 s before each move. At no level does it see the player's hand or the talon order. It only uses what a player could know. Like the player, it may look at the opponent's first trick, and it remembers every card played on the table.
 
 - **leicht:** plays a random legal card. It never swaps the trump card or closes. It may announce a pair by chance.
 - **mittel:**

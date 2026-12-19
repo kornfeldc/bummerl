@@ -1,16 +1,25 @@
 <script lang="ts">
 	import PlayingCard from '$lib/components/cards/playing-card.svelte';
-	import type { Anchors, FlightParams, Flights } from '$lib/practice/motion';
+	import {
+		SWEEP_STAGGER_MS,
+		type Anchors,
+		type FlightParams,
+		type Flights
+	} from '$lib/practice/motion';
 	import type { TableCard } from '$lib/practice/practice-game.svelte';
 	import { cardKey, type DeckStyle } from '$lib/schnapsen/cards';
 	import type { Seat } from '$lib/schnapsen/rules';
 	import TrickSlot from './trick-slot.svelte';
 
-	/** The current trick: the computer's card above, the player's card below; a dashed slot when empty. */
+	/**
+	 * The current trick: the computer's card above, the player's card below; a dashed slot when
+	 * empty. Once the trick is complete, the winning card is marked (`taker`) until the sweep.
+	 */
 	let {
 		table,
 		deck,
 		trickWinner,
+		taker = null,
 		slotText,
 		caption,
 		highlight = false,
@@ -20,6 +29,8 @@
 		table: TableCard[];
 		deck: DeckStyle;
 		trickWinner: Seat | null;
+		/** Winner of the complete trick on the table, whose card is marked. */
+		taker?: Seat | null;
 		slotText: string;
 		caption: string;
 		highlight?: boolean;
@@ -44,9 +55,10 @@
 		{#each table as entry, i (cardKey(entry.card))}
 			<div
 				class="played {entry.seat}"
-				style:z-index={i + 1}
-				in:receive={{ key: cardKey(entry.card), from: fromSeat(entry.seat) }}
-				out:send={{ key: cardKey(entry.card), to: toWinner }}
+				class:taking={entry.seat === taker}
+				style:z-index={entry.seat === taker ? 10 : i + 1}
+				in:receive={{ key: cardKey(entry.card), from: fromSeat(entry.seat), quick: true }}
+				out:send={{ key: cardKey(entry.card), to: toWinner, delay: i * SWEEP_STAGGER_MS }}
 			>
 				<div class="tilt">
 					<PlayingCard {deck} card={entry.card} />
@@ -92,8 +104,21 @@
 	.tilt {
 		border-radius: 6% / 3.75%;
 		box-shadow:
+			0 0 0 0 transparent,
 			0 1px 1px rgb(0 0 0 / 0.25),
 			0 10px 22px rgb(0 0 0 / 0.32);
+		transition:
+			scale 280ms cubic-bezier(0.3, 1.3, 0.5, 1),
+			box-shadow 280ms ease;
+	}
+
+	/* The card that takes the trick: lifted a little, with a ring. */
+	.taking .tilt {
+		scale: 1.07;
+		box-shadow:
+			0 0 0 3px var(--orange-soft),
+			0 1px 1px rgb(0 0 0 / 0.25),
+			0 14px 26px rgb(0 0 0 / 0.38);
 	}
 
 	.computer .tilt {
@@ -115,5 +140,11 @@
 		text-align: center;
 		text-transform: uppercase;
 		color: var(--felt-text);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.tilt {
+			transition: none;
+		}
 	}
 </style>

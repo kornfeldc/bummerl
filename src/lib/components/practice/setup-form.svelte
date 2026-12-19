@@ -1,39 +1,50 @@
 <script lang="ts">
-	import { ArrowRight } from '@lucide/svelte';
+	import { ArrowRight, BookOpen } from '@lucide/svelte';
 	import { untrack } from 'svelte';
+	import type { GameType } from '$lib/practice/storage';
 	import type { Card, DeckStyle } from '$lib/schnapsen/cards';
 	import type { Level, MatchMode, MatchSettings } from '$lib/schnapsen/match';
 	import CardFan from './card-fan.svelte';
 	import OptionTiles from './option-tiles.svelte';
 	import TableButton from './table-button.svelte';
 
-	/** Stärke, Partie and Karten, then start. */
+	/** Spiel (Schnapsen or Dreierschnapsen), Stärke, Partie and Karten, then start. */
 	let {
 		initial,
-		replacing,
-		onstart
+		initialGame,
+		saved,
+		onstart,
+		onrules
 	}: {
 		initial: MatchSettings;
-		/** A saved match exists and will be replaced. */
-		replacing: boolean;
-		onstart: (setup: MatchSettings) => void;
+		initialGame: GameType;
+		/** Game types with a running Partie, which a new one replaces. */
+		saved: readonly GameType[];
+		onstart: (game: GameType, setup: MatchSettings) => void;
+		/** Opens the Dreierschnapsen rules. */
+		onrules: () => void;
 	} = $props();
 
 	// The form starts from the last used setup; later prop changes must not reset the choice.
 	const start = untrack(() => initial);
+	let game = $state<GameType>(untrack(() => initialGame));
 	let level = $state<Level>(start.level);
 	let mode = $state<MatchMode>(start.mode);
 	let deck = $state<DeckStyle>(start.deck);
 
+	const games: { value: GameType; title: string; detail: string }[] = [
+		{ value: 'schnapsen', title: 'Schnapsen', detail: 'Zu zweit gegen Resi' },
+		{ value: 'dreier', title: 'Dreierschnapsen', detail: 'Zu dritt gegen Franz und Resi' }
+	];
 	const levels: { value: Level; title: string; detail: string }[] = [
 		{ value: 'leicht', title: 'Leicht', detail: 'Spielt zufällig' },
 		{ value: 'mittel', title: 'Mittel', detail: 'Spielt solide' },
 		{ value: 'schwer', title: 'Schwer', detail: 'Zählt mit' }
 	];
-	const modes: { value: MatchMode; title: string; detail: string }[] = [
-		{ value: 'bummerl', title: 'Bummal', detail: '7 Punkte' },
+	const modes = $derived<{ value: MatchMode; title: string; detail: string }[]>([
+		{ value: 'bummerl', title: 'Bummal', detail: game === 'dreier' ? '24 Punkte' : '7 Punkte' },
 		{ value: 'single', title: 'Einzelspiel', detail: 'Ein Spiel' }
-	];
+	]);
 	const decks: { value: DeckStyle; title: string; detail: string }[] = [
 		{ value: 'doppeldeutsch', title: 'Doppeldeutsch', detail: 'Herz, Schelle, Grün, Eichel' },
 		{ value: 'franzoesisch', title: 'Französisch', detail: 'Herz, Karo, Pik, Treff' }
@@ -46,11 +57,19 @@
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
-		onstart({ level, mode, deck });
+		onstart(game, { level, mode, deck });
 	}
 </script>
 
 <form class="setup" onsubmit={submit}>
+	<div class="game">
+		<OptionTiles legend="Spiel" name="game" options={games} bind:value={game} />
+		{#if game === 'dreier'}
+			<button type="button" class="rules" onclick={onrules}>
+				<BookOpen size={16} strokeWidth={2.2} /> Regeln für Dreierschnapsen
+			</button>
+		{/if}
+	</div>
 	<OptionTiles legend="Stärke" name="level" options={levels} bind:value={level} />
 	<OptionTiles legend="Partie" name="mode" options={modes} bind:value={mode} />
 	<OptionTiles legend="Karten" name="deck" options={decks} bind:value={deck}>
@@ -63,7 +82,7 @@
 		<TableButton variant="primary" type="submit" class="start-btn">
 			Spiel starten <ArrowRight size={19} />
 		</TableButton>
-		{#if replacing}
+		{#if saved.includes(game)}
 			<p class="note">Die laufende Partie wird dabei beendet.</p>
 		{/if}
 	</div>
@@ -74,6 +93,35 @@
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
+	}
+
+	.game {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	.rules {
+		display: inline-flex;
+		align-items: center;
+		align-self: flex-start;
+		gap: 7px;
+		min-height: 44px;
+		padding: 0 2px;
+		border: 0;
+		background: transparent;
+		color: var(--accent-ink);
+		font: inherit;
+		font-size: 14px;
+		font-weight: 700;
+		cursor: pointer;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.rules:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
 	}
 
 	/* Keeps "Spiel starten" in reach on phones while the options scroll. */

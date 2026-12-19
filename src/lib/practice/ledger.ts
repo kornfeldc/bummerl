@@ -31,6 +31,6 @@ export function tricksLabel(tricks: number): string {
 export function lastGameNote(games: readonly GameResult[]): string | null {
 	const last = games.at(-1);
 	if (!last) return null;
-	const who = last.winner === 'player' ? 'an dich' : 'an den Computer';
+	const who = last.winner === 'player' ? 'an dich' : 'an Resi';
 	return `Spiel ${games.length} ${who} · ${pointsLabel(last.gamePoints)}`;
 }

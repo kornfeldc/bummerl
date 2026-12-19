@@ -2,22 +2,32 @@
 	import { ArrowLeft, Bot, Settings, WifiOff } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import DreierTable from '$lib/components/dreier/dreier-table.svelte';
+	import RulesSheet from '$lib/components/dreier/rules-sheet.svelte';
 	import CardFan from '$lib/components/practice/card-fan.svelte';
 	import PracticeTable from '$lib/components/practice/practice-table.svelte';
 	import ResumeCard from '$lib/components/practice/resume-card.svelte';
 	import SettingsSheet from '$lib/components/practice/settings-sheet.svelte';
 	import SetupForm from '$lib/components/practice/setup-form.svelte';
+	import { disposeDreierWorker } from '$lib/dreier/ai/client';
+	import { newMatch as newDreierMatch } from '$lib/dreier/match';
+	import { DreierGame } from '$lib/practice/dreier-game.svelte';
 	import { warmOfflineCache } from '$lib/practice/offline';
 	import { PracticeGame } from '$lib/practice/practice-game.svelte';
 	import {
 		DEFAULT_SETTINGS,
 		DEFAULT_SETUP,
+		loadGameType,
+		loadSavedDreierGame,
 		loadSavedGame,
 		loadSettings,
 		loadSetup,
+		saveGameType,
 		saveSettings,
 		saveSetup,
+		type GameType,
 		type PracticeSettings,
+		type SavedDreierGame,
 		type SavedGame
 	} from '$lib/practice/storage';
 	import { disposeComputerWorker } from '$lib/schnapsen/ai/client';
@@ -30,9 +40,18 @@
 	let screen = $state<Screen>('loading');
 	let settings = $state<PracticeSettings>({ ...DEFAULT_SETTINGS });
 	let setup = $state<MatchSettings>({ ...DEFAULT_SETUP });
+	let gameType = $state<GameType>('schnapsen');
 	let saved = $state.raw<SavedGame | null>(null);
+	let savedDreier = $state.raw<SavedDreierGame | null>(null);
 	let game = $state.raw<PracticeGame | null>(null);
+	let dreier = $state.raw<DreierGame | null>(null);
 	let settingsOpen = $state(false);
+	let rulesOpen = $state(false);
+
+	const savedTypes = $derived<GameType[]>([
+		...(saved ? (['schnapsen'] as const) : []),
+		...(savedDreier ? (['dreier'] as const) : [])
+	]);
 
 	const heroCards: Card[] = [
 		{ suit: 'herz', rank: 'K' },
@@ -40,84 +59,145 @@
 		{ suit: 'gruen', rank: 'O' }
 	];
 
+	function loadSaved() {
+		saved = loadSavedGame();
+		savedDreier = loadSavedDreierGame();
+	}
+
 	onMount(() => {
 		settings = loadSettings();
 		setup = loadSetup();
-		saved = loadSavedGame();
-		screen = saved ? 'resume' : 'setup';
+		gameType = loadGameType();
+		loadSaved();
+		screen = saved || savedDreier ? 'resume' : 'setup';
 		warmOfflineCache();
 		return () => {
 			game?.dispose();
+			dreier?.dispose();
 			disposeComputerWorker();
+			disposeDreierWorker();
 		};
 	});
 
-	function openTable(next: PracticeGame) {
+	function closeTables() {
 		game?.dispose();
-		game = next;
+		dreier?.dispose();
+		game = null;
+		dreier = null;
+	}
+
+	function openTable(next: PracticeGame | DreierGame) {
+		closeTables();
+		if (next instanceof DreierGame) dreier = next;
+		else game = next;
 		screen = 'table';
 		window.scrollTo(0, 0);
 	}
 
-	function start(choice: MatchSettings) {
+	function start(type: GameType, choice: MatchSettings) {
 		setup = choice;
+		gameType = type;
 		saveSetup(choice);
-		openTable(
-			new PracticeGame(newMatch(choice, randomSeed()), { settings: () => settings, deal: true })
-		);
+		saveGameType(type);
+		if (type === 'dreier') {
+			openTable(
+				new DreierGame(newDreierMatch(choice, randomSeed()), {
+					settings: () => settings,
+					deal: true
+				})
+			);
+		} else {
+			openTable(
+				new PracticeGame(newMatch(choice, randomSeed()), { settings: () => settings, deal: true })
+			);
+		}
 	}
 
-	function resume() {
-		const current = loadSavedGame() ?? saved;
-		if (!current) {
-			screen = 'setup';
-			return;
+	function resume(type: GameType) {
+		if (type === 'dreier') {
+			const current = loadSavedDreierGame() ?? savedDreier;
+			if (current) {
+				openTable(
+					new DreierGame(current.match, {
+						settings: () => settings,
+						handOrder: current.handOrder
+					})
+				);
+				return;
+			}
+		} else {
+			const current = loadSavedGame() ?? saved;
+			if (current) {
+				openTable(
+					new PracticeGame(current.match, {
+						settings: () => settings,
+						handOrder: current.handOrder
+					})
+				);
+				return;
+			}
 		}
-		openTable(
-			new PracticeGame(current.match, { settings: () => settings, handOrder: current.handOrder })
-		);
+		screen = 'setup';
 	}
 
 	function leaveTable() {
-		game?.dispose();
-		game = null;
-		saved = loadSavedGame();
-		screen = saved ? 'resume' : 'setup';
+		closeTables();
+		loadSaved();
+		screen = saved || savedDreier ? 'resume' : 'setup';
+	}
+
+	/** "Andere Einstellungen" after a Partie: the setup, preset to the last choice. */
+	function changeSetup(type: GameType, last: MatchSettings) {
+		setup = { level: last.level, mode: last.mode, deck: last.deck };
+		gameType = type;
+		closeTables();
+		loadSaved();
+		screen = 'setup';
 	}
 
 	function changeSettings(next: PracticeSettings) {
 		const sortSwitchedOn = next.autoSort && !settings.autoSort;
 		settings = next;
 		saveSettings(next);
-		if (sortSwitchedOn) game?.sortNow();
+		if (sortSwitchedOn) {
+			game?.sortNow();
+			dreier?.sortNow();
+		}
 	}
+
+	const settingsOf = (match: MatchSettings): MatchSettings => ({
+		level: match.level,
+		mode: match.mode,
+		deck: match.deck
+	});
 </script>
 
 <svelte:head>
 	<title>Gegen den Computer üben | bummal</title>
 	<meta
 		name="description"
-		content="Schnapsen gegen den Computer üben: drei Stärken, Bummal oder Einzelspiel, doppeldeutsche oder französische Karten. Läuft auch offline."
+		content="Schnapsen gegen Resi oder Dreierschnapsen gegen Franz und Resi üben: drei Stärken, Bummal oder Einzelspiel, doppeldeutsche oder französische Karten. Läuft auch offline."
 	/>
 </svelte:head>
 
 <div class="practice" class:at-table={screen === 'table'}>
-	{#if screen === 'table' && game}
+	{#if screen === 'table' && dreier}
+		<DreierTable
+			game={dreier}
+			{settings}
+			onsettings={changeSettings}
+			onleave={leaveTable}
+			onagain={() => start('dreier', settingsOf(dreier!.match))}
+			onchangesetup={() => changeSetup('dreier', dreier!.match)}
+		/>
+	{:else if screen === 'table' && game}
 		<PracticeTable
 			{game}
 			{settings}
 			onsettings={changeSettings}
 			onleave={leaveTable}
-			onagain={() =>
-				start({ level: game!.match.level, mode: game!.match.mode, deck: game!.match.deck })}
-			onchangesetup={() => {
-				const last = game!.match;
-				setup = { level: last.level, mode: last.mode, deck: last.deck };
-				game?.dispose();
-				game = null;
-				saved = null;
-				screen = 'setup';
-			}}
+			onagain={() => start('schnapsen', settingsOf(game!.match))}
+			onchangesetup={() => changeSetup('schnapsen', game!.match)}
 		/>
 	{:else}
 		<div class="setup-screen">
@@ -143,18 +223,32 @@
 						<span class="bot" aria-hidden="true"><Bot size={20} strokeWidth={2.2} /></span>
 					</div>
 					<h1>Gegen den Computer</h1>
-					<p>Schnapsen zu zweit, wann immer du willst. Ohne Anmeldung, auch offline.</p>
+					<p>
+						Schnapsen zu zweit gegen Resi oder zu dritt gegen Franz und Resi. Ohne Anmeldung, auch
+						offline.
+					</p>
 				</div>
 
 				<div class="paper">
 					{#if screen === 'loading'}
 						<div class="placeholder" aria-busy="true"></div>
-					{:else if screen === 'resume' && saved}
-						<ResumeCard match={saved.match} onresume={resume} onnew={() => (screen = 'setup')} />
+					{:else if screen === 'resume' && (saved || savedDreier)}
+						<ResumeCard
+							schnapsen={saved}
+							dreier={savedDreier}
+							onresume={resume}
+							onnew={() => (screen = 'setup')}
+						/>
 					{:else}
 						<h2 class="form-title">Neues Spiel</h2>
-						<SetupForm initial={setup} replacing={saved !== null} onstart={start} />
-						{#if saved}
+						<SetupForm
+							initial={setup}
+							initialGame={gameType}
+							saved={savedTypes}
+							onstart={start}
+							onrules={() => (rulesOpen = true)}
+						/>
+						{#if saved || savedDreier}
 							<button type="button" class="back-link" onclick={() => (screen = 'resume')}>
 								Zurück zur laufenden Partie
 							</button>
@@ -173,7 +267,12 @@
 			{settings}
 			onchange={changeSettings}
 			onclose={() => (settingsOpen = false)}
+			onrules={() => {
+				settingsOpen = false;
+				rulesOpen = true;
+			}}
 		/>
+		<RulesSheet open={rulesOpen} onclose={() => (rulesOpen = false)} />
 	{/if}
 </div>
 

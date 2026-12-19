@@ -48,11 +48,11 @@ function reasonText(result: GameResult): string {
 			return result.closedBy === result.winner ? 'zugedreht und 66 erreicht' : '66 erreicht';
 		case 'closerFailed':
 			return playerWon
-				? 'der Computer hat zugedreht und keine 66 erreicht'
+				? 'Resi hat zugedreht und keine 66 erreicht'
 				: 'du hast zugedreht und keine 66 erreicht';
 		case 'defenderReached66':
 			return playerWon
-				? '66 erreicht, nachdem der Computer zugedreht hat'
+				? '66 erreicht, nachdem Resi zugedreht hat'
 				: '66 erreicht, nachdem du zugedreht hast';
 		case 'lastTrick':
 			return 'letzter Stich';
@@ -61,6 +61,6 @@ function reasonText(result: GameResult): string {
 
 /** German result line from the player's point of view, e.g. "Du gewinnst dieses Spiel: 2 Punkte (66 erreicht)". */
 export function describeResult(result: GameResult): string {
-	const who = result.winner === 'player' ? 'Du gewinnst' : 'Der Computer gewinnt';
+	const who = result.winner === 'player' ? 'Du gewinnst' : 'Resi gewinnt';
 	return `${who} dieses Spiel: ${pointsLabel(result.gamePoints)} (${reasonText(result)})`;
 }

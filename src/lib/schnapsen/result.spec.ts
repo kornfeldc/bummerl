@@ -31,7 +31,7 @@ describe('describeResult', () => {
 			'Du gewinnst dieses Spiel: 2 Punkte (66 erreicht)'
 		);
 		expect(describeResult(result({ winner: 'computer', reason: 'lastTrick' }))).toBe(
-			'Der Computer gewinnt dieses Spiel: 1 Punkt (letzter Stich)'
+			'Resi gewinnt dieses Spiel: 1 Punkt (letzter Stich)'
 		);
 		expect(describeResult(result({ gamePoints: 3, closedBy: 'player' }))).toBe(
 			'Du gewinnst dieses Spiel: 3 Punkte (zugedreht und 66 erreicht)'
@@ -41,12 +41,12 @@ describe('describeResult', () => {
 	it('explains closing failures for both sides', () => {
 		expect(
 			describeResult(result({ reason: 'closerFailed', gamePoints: 2, closedBy: 'computer' }))
-		).toBe('Du gewinnst dieses Spiel: 2 Punkte (der Computer hat zugedreht und keine 66 erreicht)');
+		).toBe('Du gewinnst dieses Spiel: 2 Punkte (Resi hat zugedreht und keine 66 erreicht)');
 		expect(
 			describeResult(
 				result({ winner: 'computer', reason: 'closerFailed', gamePoints: 3, closedBy: 'player' })
 			)
-		).toBe('Der Computer gewinnt dieses Spiel: 3 Punkte (du hast zugedreht und keine 66 erreicht)');
+		).toBe('Resi gewinnt dieses Spiel: 3 Punkte (du hast zugedreht und keine 66 erreicht)');
 		expect(
 			describeResult(
 				result({
@@ -56,6 +56,6 @@ describe('describeResult', () => {
 					closedBy: 'player'
 				})
 			)
-		).toBe('Der Computer gewinnt dieses Spiel: 2 Punkte (66 erreicht, nachdem du zugedreht hast)');
+		).toBe('Resi gewinnt dieses Spiel: 2 Punkte (66 erreicht, nachdem du zugedreht hast)');
 	});
 });

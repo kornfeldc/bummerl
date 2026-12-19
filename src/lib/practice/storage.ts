@@ -1,8 +1,14 @@
 /**
- * Device-local storage for the practice mode: the running match (saved after every move), the
- * hand order, the last used setup and the table settings. Every access is wrapped in try/catch:
- * private windows, blocked site data or a full quota must never break the game.
+ * Device-local storage for the practice mode: one running Partie per game type (Schnapsen and
+ * Dreierschnapsen, each saved after every move with its hand order), the last game choice and
+ * setup, and the shared table settings. Every access is wrapped in try/catch: private windows,
+ * blocked site data or a full quota must never break the game.
  */
+import {
+	deserializeMatch as deserializeDreierMatch,
+	serializeMatch as serializeDreierMatch,
+	type MatchState as DreierMatchState
+} from '$lib/dreier';
 import { DECK_STYLES, type DeckStyle } from '$lib/schnapsen/cards';
 import {
 	deserializeMatch,
@@ -18,9 +24,17 @@ import {
 export const STORAGE_KEYS = {
 	match: 'bummerl:ueben:partie',
 	handOrder: 'bummerl:ueben:handordnung',
+	dreierMatch: 'bummerl:ueben:dreier:partie',
+	dreierHandOrder: 'bummerl:ueben:dreier:handordnung',
+	game: 'bummerl:ueben:spiel',
 	setup: 'bummerl:ueben:auswahl',
 	settings: 'bummerl:ueben:einstellungen'
 } as const;
+
+/** The two practice games: Schnapsen against Resi, Dreierschnapsen against Franz and Resi. */
+export type GameType = 'schnapsen' | 'dreier';
+
+export const GAME_TYPES: readonly GameType[] = ['schnapsen', 'dreier'];
 
 /** The subset of `Storage` used here, so tests can pass a plain in-memory store. */
 export interface StorageLike {
@@ -46,6 +60,11 @@ export const DEFAULT_SETUP: MatchSettings = {
 
 export interface SavedGame {
 	match: MatchState;
+	handOrder: string[];
+}
+
+export interface SavedDreierGame {
+	match: DreierMatchState;
 	handOrder: string[];
 }
 
@@ -136,6 +155,51 @@ export function saveHandOrder(
 export function clearSavedGame(store: StorageLike | null = browserStorage()): void {
 	remove(STORAGE_KEYS.match, store);
 	remove(STORAGE_KEYS.handOrder, store);
+}
+
+/** The saved running Dreierschnapsen Partie, or null when there is none (or it is unreadable or over). */
+export function loadSavedDreierGame(
+	store: StorageLike | null = browserStorage()
+): SavedDreierGame | null {
+	const match = deserializeDreierMatch(read(STORAGE_KEYS.dreierMatch, store));
+	if (!match || match.winners !== null) return null;
+	return { match, handOrder: readStringList(STORAGE_KEYS.dreierHandOrder, store) };
+}
+
+/** Saves the Dreierschnapsen Partie after a move; a finished Partie is removed instead. */
+export function saveDreierGame(
+	match: DreierMatchState,
+	handOrder: readonly string[],
+	store: StorageLike | null = browserStorage()
+): void {
+	if (match.winners !== null) {
+		clearSavedDreierGame(store);
+		return;
+	}
+	write(STORAGE_KEYS.dreierMatch, serializeDreierMatch(match), store);
+	write(STORAGE_KEYS.dreierHandOrder, JSON.stringify(handOrder), store);
+}
+
+export function saveDreierHandOrder(
+	handOrder: readonly string[],
+	store: StorageLike | null = browserStorage()
+): void {
+	write(STORAGE_KEYS.dreierHandOrder, JSON.stringify(handOrder), store);
+}
+
+export function clearSavedDreierGame(store: StorageLike | null = browserStorage()): void {
+	remove(STORAGE_KEYS.dreierMatch, store);
+	remove(STORAGE_KEYS.dreierHandOrder, store);
+}
+
+/** The last chosen game; Schnapsen by default. */
+export function loadGameType(store: StorageLike | null = browserStorage()): GameType {
+	const value = read(STORAGE_KEYS.game, store);
+	return GAME_TYPES.includes(value as GameType) ? (value as GameType) : 'schnapsen';
+}
+
+export function saveGameType(game: GameType, store: StorageLike | null = browserStorage()): void {
+	write(STORAGE_KEYS.game, game, store);
 }
 
 export function loadSettings(store: StorageLike | null = browserStorage()): PracticeSettings {

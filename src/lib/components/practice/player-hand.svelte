@@ -6,9 +6,12 @@
 	import { cardKey, cardName, type Card, type DeckStyle } from '$lib/schnapsen/cards';
 	import KeyHint from './key-hint.svelte';
 
+	const NONE: ReadonlySet<string> = new Set();
+
 	/**
 	 * The player's hand. A tap or click plays a legal card; press and hold (touch) or drag (mouse)
-	 * reorders without playing; Alt + arrow keys move a focused card.
+	 * reorders without playing; Alt + arrow keys move a focused card. At the three-player table a tap
+	 * may also pick a card (discarding), and up to eight cards squeeze into the width (`fit`).
 	 */
 	let {
 		hand,
@@ -16,6 +19,10 @@
 		playable,
 		yourTurn,
 		announcing,
+		selected = NONE,
+		fresh = NONE,
+		picking = false,
+		fit = false,
 		flights,
 		anchors,
 		onplay,
@@ -29,6 +36,14 @@
 		yourTurn: boolean;
 		/** An announcement is being made: König and Ober of the pair are highlighted. */
 		announcing: boolean;
+		/** Keys of picked cards, shown lifted (e.g. the two cards to discard). */
+		selected?: ReadonlySet<string>;
+		/** Keys of cards that just came into the hand (the talon), marked "neu". */
+		fresh?: ReadonlySet<string>;
+		/** A tap picks or unpicks a card (`selected`) instead of playing it. */
+		picking?: boolean;
+		/** Overlap the cards more when needed, so any number of cards fits the width. */
+		fit?: boolean;
 		flights: Flights;
 		anchors: Anchors;
 		onplay: (card: Card) => void;
@@ -71,13 +86,18 @@
 
 	const step = $derived(drag && drag.slots.length > 1 ? drag.slots[1] - drag.slots[0] : 0);
 
+	/** Up to five cards fan out fully; more cards fan out less, so the outer ones stay low. */
+	function spread(count: number): number {
+		return Math.min(1, 5 / count);
+	}
+
 	function fanAngle(index: number, count: number): number {
-		return (index - (count - 1) / 2) * 3.5;
+		return (index - (count - 1) / 2) * 3.5 * spread(count);
 	}
 
 	function arc(index: number, count: number): number {
 		const offset = index - (count - 1) / 2;
-		return offset * offset * 2;
+		return offset * offset * 2 * spread(count) ** 2;
 	}
 
 	function shiftFor(index: number): number {
@@ -235,6 +255,9 @@
 	class="hand"
 	class:dragging={drag !== null}
 	class:instant
+	class:fit
+	class:picking
+	style:--n={hand.length}
 	bind:this={list}
 	use:mark={'player-hand'}
 	aria-label="Deine Karten"
@@ -261,8 +284,16 @@
 					data-playable={canPlay}
 					class:blocked={yourTurn && !canPlay}
 					class:pick={announcing && canPlay}
+					class:chosen={selected.has(key)}
 					aria-disabled={!canPlay}
-					aria-label="{cardName(deck, card)}{canPlay ? '' : yourTurn ? ', nicht spielbar' : ''}"
+					aria-pressed={picking ? selected.has(key) : undefined}
+					aria-label="{cardName(deck, card)}{fresh.has(key) ? ', neu' : ''}{canPlay
+						? ''
+						: yourTurn
+							? picking
+								? ', nicht wählbar'
+								: ', nicht spielbar'
+							: ''}"
 					onclick={() => onclick(card)}
 					onpointerdown={(event) => onpointerdown(event, index)}
 					{onpointermove}
@@ -271,6 +302,7 @@
 					onkeydown={(event) => onkeydown(event, index)}
 				>
 					<PlayingCard {deck} {card} />
+					{#if fresh.has(key)}<span class="fresh" aria-hidden="true">neu</span>{/if}
 				</button>
 			</div>
 			<KeyHint key={String(index + 1)} />
@@ -280,6 +312,8 @@
 
 <style>
 	.hand {
+		/* How far a picked card rises: a fifth of a card, but at most 28px on large cards. */
+		--lift: min(calc(var(--card-w) * 0.22), 28px);
 		display: flex;
 		align-items: flex-end;
 		justify-content: center;
@@ -292,6 +326,15 @@
 		-webkit-user-select: none;
 	}
 
+	/*
+	 * While you pick cards, the cards sit lower by the lift, so picked ones never cover the buttons
+	 * above. The hand keeps its height: the rows above stay where they are.
+	 */
+	.hand.picking {
+		padding-top: calc(10px + var(--lift));
+		margin-bottom: calc(-1 * var(--lift));
+	}
+
 	li {
 		position: relative;
 		display: flex;
@@ -300,6 +343,20 @@
 		width: var(--card-w);
 		/* Proportional overlap, but never less than 44px of each card left to tap. */
 		margin: 0 max(calc(var(--card-w) * -0.085), calc((44px - var(--card-w)) / 2));
+	}
+
+	/*
+	 * Three-player table: the overlap grows with the number of cards so up to eight fit the width.
+	 * The cards span n card widths less the n - 1 overlaps, plus 0.4 card widths for the tilted outer
+	 * cards, which may reach 8px into the page gutters. Each card keeps 44px to tap where the width
+	 * allows.
+	 */
+	.fit li {
+		margin: 0
+			min(
+				max(calc(var(--card-w) * -0.12), calc((44px - var(--card-w)) / 2)),
+				calc((100% + 16px - (var(--n) + 0.4) * var(--card-w)) / max(2 * var(--n) - 2, 1))
+			);
 	}
 
 	li.lifted {
@@ -328,6 +385,7 @@
 	}
 
 	.card-btn {
+		position: relative;
 		display: block;
 		width: 100%;
 		padding: 0;
@@ -366,6 +424,32 @@
 		transform: translateY(-8px);
 	}
 
+	.card-btn.chosen {
+		box-shadow:
+			0 0 0 3px var(--orange),
+			0 14px 26px rgb(0 0 0 / 0.38);
+		transform: translateY(calc(-1 * var(--lift)));
+	}
+
+	/* On the top edge at the left, the part of a card its right-hand neighbour never covers. */
+	.fresh {
+		position: absolute;
+		top: 0;
+		left: 4%;
+		z-index: 1;
+		translate: 0 -55%;
+		padding: 2px 6px;
+		border-radius: 999px;
+		background: var(--orange);
+		color: var(--on-orange);
+		font-size: clamp(9px, calc(var(--card-w) * 0.14), 12px);
+		font-weight: 800;
+		letter-spacing: 0.04em;
+		line-height: 1.2;
+		box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+		pointer-events: none;
+	}
+
 	.lifted .card-btn {
 		box-shadow:
 			0 2px 2px rgb(0 0 0 / 0.2),
@@ -385,6 +469,11 @@
 
 		.card-btn.pick:hover {
 			transform: translateY(-14px);
+		}
+
+		/* A picked card stays up under the pointer. */
+		.card-btn.chosen:hover {
+			transform: translateY(calc(-1 * var(--lift)));
 		}
 	}
 

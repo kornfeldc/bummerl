@@ -55,7 +55,7 @@
 <div class="opponent">
 	<div class="who">
 		<span class="avatar" aria-hidden="true"><Bot size={15} strokeWidth={2.2} /></span>
-		<span class="name">Computer</span>
+		<span class="name">Resi</span>
 		{#if thinking}
 			<span class="thinking" aria-hidden="true"><i></i><i></i><i></i></span>
 		{/if}
@@ -88,7 +88,7 @@
 		{/each}
 	</div>
 
-	<span class="sr-only">Der Computer hat {backs.length} Karten in der Hand.</span>
+	<span class="sr-only">Resi hat {backs.length} Karten in der Hand.</span>
 	<div class="backs" use:mark={'computer-hand'} aria-hidden="true">
 		{#each backs as i (i)}
 			<div
@@ -101,28 +101,30 @@
 				</div>
 			</div>
 		{/each}
-
-		{#if pair.length > 0 && flash}
-			<div class="flash">
-				<div class="pair">
-					{#each pair as card (cardKey(card))}
-						<div
-							class="flash-card"
-							in:receive={{ key: cardKey(card), from: anchors.source('computer-hand') }}
-							out:send={{ key: cardKey(card), to: anchors.source('computer-hand') }}
-						>
-							<PlayingCard {deck} {card} />
-						</div>
-					{/each}
-				</div>
-				<span class="badge">{flash.points}!</span>
-			</div>
-		{/if}
 	</div>
+
+	<!-- Outside the fan, which is cut off on short screens. -->
+	{#if pair.length > 0 && flash}
+		<div class="flash">
+			<div class="pair">
+				{#each pair as card (cardKey(card))}
+					<div
+						class="flash-card"
+						in:receive={{ key: cardKey(card), from: anchors.source('computer-hand') }}
+						out:send={{ key: cardKey(card), to: anchors.source('computer-hand') }}
+					>
+						<PlayingCard {deck} {card} />
+					</div>
+				{/each}
+			</div>
+			<span class="badge">{flash.points}!</span>
+		</div>
+	{/if}
 </div>
 
 <style>
 	.opponent {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -135,6 +137,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 7px;
+		order: var(--who-order, 0);
 		min-height: 28px;
 		font-size: 13.5px;
 		font-weight: 650;
@@ -250,12 +253,17 @@
 		}
 	}
 
+	/*
+	 * The table sets how much of the cards shows (--opp-show, in card widths). On short screens
+	 * only their lower part shows, fading in from the top, so all cards can be larger.
+	 */
 	.backs {
-		position: relative;
 		display: flex;
+		align-items: flex-end;
 		justify-content: center;
-		min-height: calc(var(--card-w) * 1.6);
+		height: calc(var(--card-w) * var(--opp-show, 1.6));
 		padding: 0 calc(var(--card-w) * 0.32);
+		mask-image: var(--opp-mask, none);
 	}
 
 	.back {

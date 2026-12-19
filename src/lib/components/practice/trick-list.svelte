@@ -1,24 +1,40 @@
+<script module lang="ts">
+	import type { Card } from '$lib/schnapsen/cards';
+
+	export interface TrickCards {
+		cards: readonly Card[];
+		/** A short note under the trick, e.g. who won it. */
+		label?: string;
+	}
+</script>
+
 <script lang="ts">
 	import PlayingCard from '$lib/components/cards/playing-card.svelte';
 	import { cardKey, type DeckStyle } from '$lib/schnapsen/cards';
-	import type { Trick } from '$lib/schnapsen/game';
 
-	/** Won tricks as card pairs, sized to fill their grid cell so the cards stay readable. */
+	/**
+	 * Won tricks as overlapping cards (two in Schnapsen, three in Dreierschnapsen), sized to fill
+	 * their grid cell so the cards stay readable.
+	 */
 	let {
 		tricks,
 		deck,
 		empty = 'Noch kein Stich.'
-	}: { tricks: Trick[]; deck: DeckStyle; empty?: string } = $props();
+	}: { tricks: readonly TrickCards[]; deck: DeckStyle; empty?: string } = $props();
 </script>
 
 {#if tricks.length === 0}
 	<p class="empty">{empty}</p>
 {:else}
-	<ol class="list">
-		{#each tricks as trick (cardKey(trick.lead))}
+	<ol class="list" class:three={tricks.some((trick) => trick.cards.length > 2)}>
+		{#each tricks as trick (cardKey(trick.cards[0]))}
 			<li class="trick">
-				<span class="card"><PlayingCard {deck} card={trick.lead} /></span>
-				<span class="card"><PlayingCard {deck} card={trick.follow} /></span>
+				<span class="cards" style:--count={trick.cards.length}>
+					{#each trick.cards as card (cardKey(card))}
+						<span class="card"><PlayingCard {deck} {card} /></span>
+					{/each}
+				</span>
+				{#if trick.label}<span class="label">{trick.label}</span>{/if}
 			</li>
 		{/each}
 	</ol>
@@ -35,30 +51,49 @@
 		list-style: none;
 	}
 
-	/* Two cards overlapping by a quarter fill the cell: 1.75 card widths. */
+	.list.three {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, max(190px, min(28dvh, 38vw))), 1fr));
+	}
+
 	.trick {
-		container-type: inline-size;
 		display: flex;
+		flex-direction: column;
+		gap: 6px;
 		padding: 8px;
 		border-radius: 14px;
 		background: var(--paper-sunk);
 		box-shadow: inset 0 0 0 1px var(--line);
 	}
 
+	/* The cards overlap by a quarter and fill the cell: 1 + 0.75 per further card, in card widths. */
+	.cards {
+		container-type: inline-size;
+		display: flex;
+		--step: calc(100cqi / (1 + (var(--count) - 1) * 0.75));
+	}
+
 	.card {
 		display: block;
 		flex: none;
-		width: calc(100cqi / 1.75);
+		width: var(--step);
 		border-radius: 6% / 3.75%;
 		box-shadow: 0 2px 6px rgb(0 0 0 / 0.22);
 	}
 
 	.card + .card {
-		margin-left: calc(100cqi / 1.75 * -0.25);
+		margin-left: calc(var(--step) * -0.25);
 	}
 
 	.card :global(svg) {
 		pointer-events: none;
+	}
+
+	.label {
+		font-size: 11px;
+		font-weight: 800;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--muted-ink);
 	}
 
 	.empty {

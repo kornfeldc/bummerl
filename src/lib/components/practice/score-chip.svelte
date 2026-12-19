@@ -9,15 +9,15 @@
 	<div
 		class="chip"
 		role="group"
-		aria-label="Bummal: du brauchst noch {match.remaining.player}, der Computer noch {match
-			.remaining.computer}"
+		aria-label="Bummal: du brauchst noch {match.remaining.player}, Resi noch {match.remaining
+			.computer}"
 	>
 		<span class="tag">Bummal</span>
 		<small>Du</small>
 		<span class="num">{match.remaining.player}</span>
 		<small class="colon">:</small>
 		<span class="num">{match.remaining.computer}</span>
-		<small>Comp.</small>
+		<small>Resi</small>
 	</div>
 {:else}
 	<div class="chip single">

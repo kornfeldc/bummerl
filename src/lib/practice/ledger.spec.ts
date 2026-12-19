@@ -45,6 +45,6 @@ describe('labels', () => {
 	it('describes the last game', () => {
 		expect(lastGameNote([])).toBeNull();
 		expect(lastGameNote([won('computer', 1), won('player', 2)])).toBe('Spiel 2 an dich · 2 Punkte');
-		expect(lastGameNote([won('computer', 1)])).toBe('Spiel 1 an den Computer · 1 Punkt');
+		expect(lastGameNote([won('computer', 1)])).toBe('Spiel 1 an Resi · 1 Punkt');
 	});
 });

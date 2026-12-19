@@ -14,12 +14,13 @@ export function isRedSuit(suit: Suit): boolean {
 const COLOUR_CYCLE: readonly Suit[] = ['herz', 'gruen', 'schelle', 'eichel'];
 
 /**
- * Suit order for the suits in a hand: the trump suit first, then alternating red and dark suits
- * wherever the hand allows it. Missing suits are left out.
+ * Suit order for the suits in a hand: the trump suit first (Herz when no trump is known yet, as in
+ * Dreierschnapsen before trump is named), then alternating red and dark suits wherever the hand
+ * allows it. Missing suits are left out.
  */
-export function suitOrder(present: Iterable<Suit>, trump: Suit): Suit[] {
+export function suitOrder(present: Iterable<Suit>, trump: Suit | null): Suit[] {
 	const wanted = new Set(present);
-	const start = COLOUR_CYCLE.indexOf(trump);
+	const start = trump === null ? 0 : COLOUR_CYCLE.indexOf(trump);
 	const remaining = COLOUR_CYCLE.map((_, i) => COLOUR_CYCLE[(start + i) % 4]).filter((suit) =>
 		wanted.has(suit)
 	);
@@ -33,7 +34,7 @@ export function suitOrder(present: Iterable<Suit>, trump: Suit): Suit[] {
 }
 
 /** The hand sorted for display: trump suit first, alternating colours, Ass to Unter in a suit. */
-export function sortHand(hand: readonly Card[], trump: Suit): Card[] {
+export function sortHand(hand: readonly Card[], trump: Suit | null): Card[] {
 	const suits = suitOrder(
 		hand.map((card) => card.suit),
 		trump
@@ -59,7 +60,8 @@ export function orderedHand(order: readonly string[], hand: readonly Card[]): Ca
 }
 
 export interface ArrangeOptions {
-	trump: Suit;
+	/** Null while no trump is known (Dreierschnapsen trump phase, contracts without trump). */
+	trump: Suit | null;
 	autoSort: boolean;
 	/** A card that took the place of another (Atout tauschen): `[oldKey, newKey]`. */
 	replaced?: readonly [string, string];

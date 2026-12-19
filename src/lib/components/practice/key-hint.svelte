@@ -19,7 +19,7 @@
 		opacity: 0.6;
 	}
 
-	@media (min-width: 1100px) and (min-height: 700px) and (hover: hover) and (pointer: fine) {
+	@media (min-width: 1100px) and (min-height: 760px) and (hover: hover) and (pointer: fine) {
 		kbd {
 			display: inline-block;
 		}

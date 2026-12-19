@@ -197,7 +197,7 @@ export class PracticeGame {
 		this.flash = null;
 		this.cancel();
 		this.phase = 'over';
-		this.#say('Du hast aufgegeben. Der Computer gewinnt die Partie.');
+		this.#say('Du hast aufgegeben. Resi gewinnt die Partie.');
 	}
 
 	/** Drag to reorder: moves the card at `from` (as shown) to `to`. */
@@ -423,7 +423,7 @@ export class PracticeGame {
 		this.cancel();
 		this.phase = 'play';
 		const opening = `Neues Spiel. Atout ist ${suitName(this.match.deck, target.trump)}. ${
-			target.forehand === 'player' ? 'Du spielst aus.' : 'Der Computer spielt aus.'
+			target.forehand === 'player' ? 'Du spielst aus.' : 'Resi spielt aus.'
 		}`;
 
 		if (prefersReducedMotion()) {

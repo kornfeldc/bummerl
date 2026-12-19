@@ -2,14 +2,14 @@
 	import { bummerlLedger, lastGameNote } from '$lib/practice/ledger';
 	import type { MatchState } from '$lib/schnapsen/match';
 
-	/** The paper score sheet: Du / Computer counting down from 7, earlier values struck through. */
+	/** The paper score sheet: Du / Resi counting down from 7, earlier values struck through. */
 	let { match, flat = false }: { match: MatchState; flat?: boolean } = $props();
 
 	const ledger = $derived(bummerlLedger(match.games));
 	const note = $derived(lastGameNote(match.games));
 	const columns = $derived([
 		{ label: 'Du', values: ledger.player },
-		{ label: 'Computer', values: ledger.computer }
+		{ label: 'Resi', values: ledger.computer }
 	]);
 </script>
 

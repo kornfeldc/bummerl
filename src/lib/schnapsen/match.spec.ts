@@ -94,7 +94,7 @@ describe('Bummal', () => {
 		expect(match.winner).toBe(match.games[0].winner);
 		expect(isMatchOver(match)).toBe(true);
 		expect(describeMatchResult(match)).toBe(
-			match.winner === 'player' ? 'Du gewinnst die Partie.' : 'Der Computer gewinnt die Partie.'
+			match.winner === 'player' ? 'Du gewinnst die Partie.' : 'Resi gewinnt die Partie.'
 		);
 	});
 
@@ -108,7 +108,7 @@ describe('resign', () => {
 		const match = resign(newMatch(settings, 3));
 		expect(match.winner).toBe('computer');
 		expect(match.resigned).toBe(true);
-		expect(describeMatchResult(match)).toBe('Du hast aufgegeben. Der Computer gewinnt die Partie.');
+		expect(describeMatchResult(match)).toBe('Du hast aufgegeben. Resi gewinnt die Partie.');
 		const action = match.current.turn
 			? viewFor(match.current, match.current.turn).legalActions[0]
 			: { type: 'close' as const };

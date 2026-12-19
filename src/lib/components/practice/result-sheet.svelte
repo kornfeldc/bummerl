@@ -3,11 +3,15 @@
 	import { pointsLabel, tricksLabel } from '$lib/practice/ledger';
 	import type { MatchState } from '$lib/schnapsen/match';
 	import { describeResult } from '$lib/schnapsen/result';
+	import HomeLink from './home-link.svelte';
 	import KeyHint from './key-hint.svelte';
 	import Sheet from './sheet.svelte';
 	import TableButton from './table-button.svelte';
 
-	/** Between games: the result line and "Weiter". After the match: "Nochmal" or other settings. */
+	/**
+	 * Between games: the result line and "Weiter". After the match: "Nochmal", other settings or
+	 * back to the home page.
+	 */
 	let {
 		match,
 		open,
@@ -31,7 +35,7 @@
 		if (!over) return won ? 'Spiel gewonnen' : 'Spiel verloren';
 		if (match.resigned) return 'Aufgegeben';
 		if (match.mode === 'bummerl') {
-			return won ? 'Bummal gewonnen!' : 'Der Computer gewinnt das Bummal';
+			return won ? 'Bummal gewonnen!' : 'Resi gewinnt das Bummal';
 		}
 		return won ? 'Gewonnen!' : 'Verloren';
 	});
@@ -71,7 +75,7 @@
 				</dd>
 			</div>
 			<div>
-				<dt>Computer</dt>
+				<dt>Resi</dt>
 				<dd>
 					<b>{result.points.computer}</b> Augen
 					<span>{tricksLabel(result.tricks.computer)}</span>
@@ -79,7 +83,7 @@
 			</div>
 		</dl>
 	{:else if match.resigned}
-		<p class="line">Du hast aufgegeben. Der Computer gewinnt die Partie.</p>
+		<p class="line">Du hast aufgegeben. Resi gewinnt die Partie.</p>
 	{/if}
 
 	{#if match.mode === 'bummerl'}
@@ -87,12 +91,12 @@
 			<span class="tag">Bummal</span>
 			<span class="side">Du <b>{match.remaining.player}</b></span>
 			<span class="colon">:</span>
-			<span class="side"><b>{match.remaining.computer}</b> Computer</span>
+			<span class="side"><b>{match.remaining.computer}</b> Resi</span>
 		</div>
 		{#if over && !match.resigned}
 			<p class="games">
 				Nach {match.games.length === 1 ? 'einem Spiel' : `${match.games.length} Spielen`} ·
-				{won ? 'du hast' : 'der Computer hat'}
+				{won ? 'du hast' : 'Resi hat'}
 				{pointsLabel(7)} geholt
 			</p>
 		{/if}
@@ -113,6 +117,9 @@
 			</TableButton>
 		{/if}
 	</div>
+	{#if over}
+		<HomeLink />
+	{/if}
 </Sheet>
 
 <style>

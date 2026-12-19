@@ -39,6 +39,16 @@ describe('suitOrder', () => {
 		expect(suitOrder(['herz', 'schelle'], 'gruen')).toEqual(['schelle', 'herz']);
 	});
 
+	it('starts with Herz while no trump is known and still alternates colours', () => {
+		expect(suitOrder(['eichel', 'schelle', 'herz', 'gruen'], null)).toEqual([
+			'herz',
+			'gruen',
+			'schelle',
+			'eichel'
+		]);
+		expect(sortHand(cards('eU sA hO'), null).map(cardKey)).toEqual(keys('hO eU sA'));
+	});
+
 	it('maps Herz and Schelle to red, Grün and Eichel to dark', () => {
 		expect(['herz', 'schelle', 'gruen', 'eichel'].map((s) => isRedSuit(s as never))).toEqual([
 			true,

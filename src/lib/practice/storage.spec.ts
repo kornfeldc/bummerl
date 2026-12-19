@@ -1,13 +1,26 @@
 import { describe, expect, it } from 'vitest';
+import {
+	applyMatchAction,
+	legalActions,
+	newMatch as newDreierMatch,
+	resign as resignDreier,
+	serializeMatch as serializeDreierMatch
+} from '$lib/dreier';
 import { newMatch, resign, serializeMatch } from '$lib/schnapsen/match';
 import {
+	clearSavedDreierGame,
 	clearSavedGame,
 	DEFAULT_SETTINGS,
 	DEFAULT_SETUP,
+	loadGameType,
+	loadSavedDreierGame,
 	loadSavedGame,
 	loadSettings,
 	loadSetup,
+	saveDreierGame,
+	saveDreierHandOrder,
 	saveGame,
+	saveGameType,
 	saveHandOrder,
 	saveSettings,
 	saveSetup,
@@ -85,6 +98,73 @@ describe('saved match', () => {
 		saveGame(newMatch(settings, 9), ['herz-A'], store);
 		clearSavedGame(store);
 		expect(store.data.size).toBe(0);
+	});
+});
+
+describe('saved Partie per game type', () => {
+	const dreierMatch = (seed: number) => {
+		const match = newDreierMatch(settings, seed);
+		const vorhand = match.current.turn!;
+		// One move, so the saved Partie has a log to replay.
+		return applyMatchAction(match, vorhand, legalActions(match.current, vorhand)[0]).match;
+	};
+
+	it('keeps a Schnapsen and a Dreierschnapsen Partie side by side', () => {
+		const store = memoryStore();
+		const two = newMatch(settings, 42);
+		const three = dreierMatch(5);
+		saveGame(two, ['herz-A'], store);
+		saveDreierGame(three, ['eichel-K', 'gruen-U'], store);
+
+		expect(loadSavedGame(store)?.match).toEqual(two);
+		expect(loadSavedGame(store)?.handOrder).toEqual(['herz-A']);
+		expect(loadSavedDreierGame(store)?.match).toEqual(three);
+		expect(loadSavedDreierGame(store)?.handOrder).toEqual(['eichel-K', 'gruen-U']);
+		expect(store.data.get(STORAGE_KEYS.dreierMatch)).toBe(serializeDreierMatch(three));
+
+		saveDreierHandOrder(['gruen-U'], store);
+		expect(loadSavedDreierGame(store)?.handOrder).toEqual(['gruen-U']);
+		// The two-player keys are untouched.
+		expect(store.data.get(STORAGE_KEYS.match)).toBe(serializeMatch(two));
+		expect(STORAGE_KEYS.match).toBe('bummerl:ueben:partie');
+		expect(STORAGE_KEYS.handOrder).toBe('bummerl:ueben:handordnung');
+	});
+
+	it('removes a finished Dreierschnapsen Partie and clears only its own keys', () => {
+		const store = memoryStore();
+		saveGame(newMatch(settings, 1), [], store);
+		const three = dreierMatch(9);
+		saveDreierGame(three, [], store);
+		saveDreierGame(resignDreier(three), [], store);
+		expect(store.data.has(STORAGE_KEYS.dreierMatch)).toBe(false);
+		expect(loadSavedDreierGame(store)).toBeNull();
+		expect(loadSavedGame(store)).not.toBeNull();
+
+		saveDreierGame(three, ['herz-A'], store);
+		clearSavedDreierGame(store);
+		expect(loadSavedDreierGame(store)).toBeNull();
+		expect(loadSavedGame(store)).not.toBeNull();
+	});
+
+	it('does not read one game type as the other', () => {
+		const store = memoryStore({
+			[STORAGE_KEYS.match]: serializeDreierMatch(dreierMatch(3)),
+			[STORAGE_KEYS.dreierMatch]: serializeMatch(newMatch(settings, 3))
+		});
+		expect(loadSavedGame(store)).toBeNull();
+		expect(loadSavedDreierGame(store)).toBeNull();
+	});
+
+	it('remembers the last game choice, Schnapsen by default', () => {
+		const store = memoryStore();
+		expect(loadGameType(store)).toBe('schnapsen');
+		saveGameType('dreier', store);
+		expect(loadGameType(store)).toBe('dreier');
+		store.setItem(STORAGE_KEYS.game, 'poker');
+		expect(loadGameType(store)).toBe('schnapsen');
+		expect(loadGameType(brokenStore)).toBe('schnapsen');
+		expect(() => saveGameType('dreier', brokenStore)).not.toThrow();
+		expect(loadSavedDreierGame(brokenStore)).toBeNull();
 	});
 });
 

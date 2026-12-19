@@ -10,18 +10,23 @@
 	 */
 	let { match, view }: { match: MatchState; view: SeatView } = $props();
 
-	const firstTrick = $derived(view.opponentFirstTrick ? [view.opponentFirstTrick] : []);
+	const own = $derived(view.tricks.map((trick) => ({ cards: [trick.lead, trick.follow] })));
+	const firstTrick = $derived(
+		view.opponentFirstTrick
+			? [{ cards: [view.opponentFirstTrick.lead, view.opponentFirstTrick.follow] }]
+			: []
+	);
 </script>
 
 <div class="overview">
 	<section>
 		<h3><span>Deine Stiche</span><span>{view.tricks.length}</span></h3>
-		<TrickList tricks={view.tricks} deck={match.deck} empty="Noch kein Stich." />
+		<TrickList tricks={own} deck={match.deck} empty="Noch kein Stich." />
 	</section>
 
 	<section>
-		<h3><span>1. Stich Computer</span></h3>
-		<TrickList tricks={firstTrick} deck={match.deck} empty="Der Computer hat noch keinen Stich." />
+		<h3><span>1. Stich Resi</span></h3>
+		<TrickList tricks={firstTrick} deck={match.deck} empty="Resi hat noch keinen Stich." />
 	</section>
 
 	<section class="score">

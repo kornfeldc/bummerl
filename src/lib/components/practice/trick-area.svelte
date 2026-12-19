@@ -4,6 +4,7 @@
 	import type { TableCard } from '$lib/practice/practice-game.svelte';
 	import { cardKey, type DeckStyle } from '$lib/schnapsen/cards';
 	import type { Seat } from '$lib/schnapsen/rules';
+	import TrickSlot from './trick-slot.svelte';
 
 	/** The current trick: the computer's card above, the player's card below; a dashed slot when empty. */
 	let {
@@ -39,14 +40,7 @@
 
 <div class="trick">
 	<div class="area" use:mark={'table'}>
-		<div
-			class="slot"
-			class:hidden={table.length > 0}
-			class:highlight
-			aria-hidden={table.length > 0}
-		>
-			<span>{slotText}</span>
-		</div>
+		<TrickSlot text={slotText} hidden={table.length > 0} {highlight} />
 		{#each table as entry, i (cardKey(entry.card))}
 			<div
 				class="played {entry.seat}"
@@ -77,40 +71,6 @@
 		width: calc(var(--card-w) * 1.5);
 		/* Room for the two played cards, which sit offset and tilted. */
 		height: calc(var(--card-w) * 1.95);
-	}
-
-	.slot {
-		display: grid;
-		place-items: center;
-		width: var(--card-w);
-		aspect-ratio: 5 / 8;
-		padding: 6px;
-		border-radius: 10px;
-		border: 1.5px dashed rgb(229 139 88 / 0.75);
-		background: rgb(229 139 88 / 0.07);
-		color: var(--orange-soft);
-		font-size: 12px;
-		font-weight: 750;
-		line-height: 1.2;
-		text-align: center;
-		transition: opacity 160ms ease;
-	}
-
-	.slot.highlight {
-		border-color: var(--orange-soft);
-		background: rgb(229 139 88 / 0.14);
-		animation: breathe 1.8s ease-in-out infinite;
-	}
-
-	.slot.hidden {
-		opacity: 0;
-		animation: none;
-	}
-
-	@keyframes breathe {
-		50% {
-			background: rgb(229 139 88 / 0.2);
-		}
 	}
 
 	.played {
@@ -155,15 +115,5 @@
 		text-align: center;
 		text-transform: uppercase;
 		color: var(--felt-text);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.slot {
-			transition: none;
-		}
-
-		.slot.highlight {
-			animation: none;
-		}
 	}
 </style>

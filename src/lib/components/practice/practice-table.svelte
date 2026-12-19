@@ -62,23 +62,23 @@
 		if (game.dealing) return 'Karten werden gegeben';
 		if (game.phase !== 'play') return '';
 		if (yourTurn) {
-			return game.announceSuit ? `${pairNames} ausspielen` : 'Du spielst aus';
+			return game.announceSuit ? `${pairNames} spielen` : 'Du spielst aus';
 		}
-		if (view.turn === 'computer' || game.thinking) return 'Computer spielt aus';
+		if (view.turn === 'computer' || game.thinking) return 'Resi spielt aus';
 		return '';
 	});
 
 	const caption = $derived.by(() => {
 		if (game.phase !== 'play' || game.dealing) return '';
 		if (yourTurn && game.table.length > 0) return view.strict ? 'Farbe bekennen' : 'Du bist dran';
-		if (game.thinking && game.table.length > 0) return 'Computer überlegt';
+		if (game.thinking && game.table.length > 0) return 'Resi überlegt';
 		return '';
 	});
 
 	const hint = $derived.by(() => {
 		if (game.phase !== 'play') return '';
 		if (game.dealing) return 'Karten werden gegeben …';
-		if (game.thinking) return 'Der Computer überlegt …';
+		if (game.thinking) return 'Resi überlegt …';
 		if (!yourTurn) return '';
 		if (game.table.length === 0) return 'Tippe auf eine Karte, um auszuspielen.';
 		return view.strict
@@ -235,7 +235,7 @@
 <Sheet open={sheet === 'tricks'} title="Stiche" xwide onclose={() => (sheet = null)}>
 	<TrickOverview {match} {view} />
 </Sheet>
-<Sheet open={sheet === 'first-trick'} title="1. Stich Computer" wide onclose={() => (sheet = null)}>
+<Sheet open={sheet === 'first-trick'} title="1. Stich Resi" wide onclose={() => (sheet = null)}>
 	<OpponentFirstTrick trick={view.opponentFirstTrick} {deck} />
 </Sheet>
 <ResultSheet
@@ -252,12 +252,16 @@
 		 * One size for every card on the table: your hand, the computer's hand, talon, trump card and
 		 * trick. It is the largest size at which your five overlapping cards fit the width (--fit-w)
 		 * and the computer's hand, the middle row and your hand fit the height next to the controls
-		 * (--chrome, set per layout, plus the keyboard hints where they show). The rows take 1.6 + 1.95
-		 * + 1.6 card widths; the divisor adds a little air for the fanned and lifted cards.
+		 * (--chrome, set per layout, plus the keyboard hints where they show). The middle row takes
+		 * 1.95 card widths; of the two hands, --opp-show and --hand-show card widths are visible (all
+		 * 1.6 of a card, or less on short screens, where they run off the edges). The divisor adds a
+		 * little air for the fanned and lifted cards.
 		 */
 		--fit-w: calc((100vw - 32px) / 4.32);
 		--chrome: 308px;
 		--kbd: 0px;
+		--opp-show: 1.6;
+		--hand-show: 1.6;
 		--card-w: min(
 			var(--fit-w),
 			calc(
@@ -265,7 +269,7 @@
 						100dvh - var(--chrome) - var(--kbd) - env(safe-area-inset-top) -
 							env(safe-area-inset-bottom)
 					) /
-					5.35
+					(var(--opp-show) + var(--hand-show) + 2.15)
 			)
 		);
 		--gutter: 16px;
@@ -353,13 +357,20 @@
 		}
 	}
 
-	/* Phone landscape: points, score chip and actions move into a right-hand column. */
-	@media (min-aspect-ratio: 5/4) and (max-height: 559px),
+	/*
+	 * Landscape up to 759px high (phones, the unfolded Duo held sideways, short windows): points,
+	 * score chip and actions move into a right-hand column, and the hands run off the edges.
+	 */
+	@media (min-aspect-ratio: 5/4) and (max-height: 759px),
 		(min-aspect-ratio: 5/4) and (max-width: 859px) {
 		.table-root {
 			/* The right-hand column takes up to 232px plus an 18px gap. */
 			--fit-w: calc((100vw - 282px) / 4.32);
 			--chrome: 103px;
+			--opp-show: 1;
+			--hand-show: 1.3;
+			--who-order: 1;
+			--opp-mask: linear-gradient(to bottom, transparent, #000 45%);
 		}
 
 		.bar {
@@ -390,6 +401,7 @@
 		.strip {
 			grid-column: 2;
 			grid-row: 1;
+			align-items: flex-start;
 			margin-top: 54px;
 		}
 
@@ -401,7 +413,7 @@
 		.opponent {
 			grid-column: 1;
 			grid-row: 1;
-			margin-top: 2px;
+			margin-top: calc(-1 * max(6px, env(safe-area-inset-top)));
 		}
 
 		.center {
@@ -442,7 +454,7 @@
 		}
 
 		.actions {
-			margin-bottom: 8px;
+			margin-bottom: max(8px, env(safe-area-inset-bottom));
 		}
 
 		.actions :global(.actions) {
@@ -461,9 +473,14 @@
 			min-height: 44px;
 		}
 
+		.table {
+			padding-bottom: 0;
+		}
+
 		.hand {
 			grid-column: 1;
 			grid-row: 3;
+			height: calc(var(--card-w) * var(--hand-show) + 6px);
 		}
 
 		.hand :global(.hand) {
@@ -496,10 +513,104 @@
 	}
 
 	/*
+	 * Portrait screens that are not tall for their width (most phones in the browser, the folded and
+	 * the upright unfolded Duo): the score chip takes the title's place, the buttons get flatter and
+	 * the gaps tighter, so the cards can grow.
+	 */
+	@media (aspect-ratio < 5/4) and (min-aspect-ratio: 1/2) and (max-height: 1000px) {
+		.table-root {
+			--chrome: 254px;
+		}
+
+		.opponent {
+			margin-top: 4px;
+		}
+
+		.center :global(.caption) {
+			margin-top: 6px;
+		}
+
+		.status {
+			margin-bottom: 6px;
+		}
+
+		.actions :global(.actions) {
+			min-height: 44px;
+		}
+
+		.actions :global(.tbtn) {
+			min-height: 44px;
+		}
+	}
+
+	/* Below 360px the chip stays in its own row under the top bar. */
+	@media (aspect-ratio < 5/4) and (min-aspect-ratio: 1/2) and (max-height: 1000px) and (max-width: 359px) {
+		.table-root {
+			--chrome: 296px;
+		}
+	}
+
+	@media (aspect-ratio < 5/4) and (min-aspect-ratio: 1/2) and (max-height: 1000px) and (min-width: 360px) {
+		.bar :global(.title) {
+			visibility: hidden;
+		}
+
+		.strip {
+			position: absolute;
+			top: calc(max(6px, env(safe-area-inset-top)) + 2px);
+			left: 50%;
+			z-index: 5;
+			margin: 0;
+			translate: -50% 0;
+		}
+	}
+
+	/* Between the close and the flag button there is room for the score only. */
+	@media (aspect-ratio < 5/4) and (min-aspect-ratio: 1/2) and (max-height: 1000px) and (min-width: 360px) and (max-width: 439px) {
+		.strip :global(.tag) {
+			display: none;
+		}
+
+		.strip :global(.chip) {
+			padding-left: 14px;
+		}
+	}
+
+	/*
+	 * Still short (the folded Duo, the unfolded Duo upright, phones under 360px): the computer's
+	 * cards show only their lower part, fading in under the top bar, and your hand runs off the
+	 * bottom edge.
+	 */
+	@media (aspect-ratio < 5/4) and (min-aspect-ratio: 3/5) and (max-height: 1000px),
+		(aspect-ratio < 5/4) and (min-aspect-ratio: 1/2) and (max-height: 1000px) and (max-width: 359px) {
+		.table-root {
+			--chrome: 236px;
+			--opp-show: 1;
+			--hand-show: 1.3;
+			--who-order: 1;
+			--opp-mask: linear-gradient(to bottom, transparent, #000 45%);
+		}
+
+		.table {
+			padding-bottom: 0;
+		}
+
+		.hand {
+			height: calc(var(--card-w) * var(--hand-show) + 8px);
+		}
+	}
+
+	@media (aspect-ratio < 5/4) and (min-aspect-ratio: 1/2) and (max-height: 1000px) and (max-width: 359px) {
+		.table-root {
+			--chrome: 278px;
+		}
+	}
+
+	/*
 	 * Unfolded landscape, tablets and desktop: table plus a side panel with the paper score sheet.
 	 * The height sets the card size.
 	 */
-	@media (min-width: 860px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
+	@media (min-width: 860px) and (min-height: 760px) and (min-aspect-ratio: 5/4) {
 		.table-root {
 			--fit-w: 100vw;
 			--chrome: 275px;
@@ -540,14 +651,14 @@
 		}
 	}
 
-	@media (min-width: 1100px) and (min-height: 700px) {
+	@media (min-width: 1100px) and (min-height: 760px) {
 		.bar :global(.topbar) {
 			padding: 14px 20px 4px;
 		}
 	}
 
 	/* Same condition as KeyHint: the number keys under your cards take one more line. */
-	@media (min-width: 1100px) and (min-height: 700px) and (hover: hover) and (pointer: fine) {
+	@media (min-width: 1100px) and (min-height: 760px) and (hover: hover) and (pointer: fine) {
 		.table-root {
 			--kbd: 22px;
 		}

@@ -51,6 +51,8 @@ The rules are fixed. There are no rule options.
 
 ## Computer
 
+On screen the computer is called **Resi** (since 2026-12-19, see `docs/dreierschnapsen.md`): "Gegen Resi", "Resi spielt aus", "Du 7 : 7 Resi", "1. Stich Resi". Code identifiers keep the `computer` seat.
+
 Three levels: `leicht`, `mittel` (the default) and `schwer`. The computer waits about 0.6 s before each move. At no level does it see the player's hand or the talon order. It only uses what a player could know. Like the player, it may look at the opponent's first trick, and it remembers every card played on the table.
 
 - **leicht:** plays a random legal card. It never swaps the trump card or closes. It may announce a pair by chance.
@@ -75,18 +77,20 @@ Three levels: `leicht`, `mittel` (the default) and `schwer`. The computer waits 
 - **Style:** the polished bummal look. Green felt, paper-like cards with depth, the orange accent, serif headings, smooth card motion.
 - **Mockups:** layout variant A was approved from the mockups made on 2026-12-18.
 - **Phones and the folded iPhone Duo:** one column.
-  1. Close, title ("Gegen den Computer" with level and match type), Aufgeben and settings
+  1. Close, title ("Gegen Resi" with level and match type), Aufgeben and settings
   2. Bummal score chip
   3. The computer's face-down cards with its trick count
   4. Talon with the trump card lying crosswise under it and the cards-left count, next to the trick area
   5. The player's points ("34 Augen · 3 Stiche") and a "Stiche" button, spanning exactly the width of the hand
   6. Action buttons
   7. The player's hand at the bottom
-- **Phone landscape:** points, score chip and action buttons move into a right-hand column.
+- **Short portrait screens** (aspect ratio 1:2 or wider, up to 1000 px high: most phones in the browser, the folded and the upright unfolded Duo): the score chip takes the title's place in the top bar (from 360 px wide; below 440 px without its "Bummal" tag), and the buttons are 44 px high.
+- **Very short portrait screens** (aspect ratio 3:5 or wider, or under 360 px wide): the computer's hand shows only the lower part of its cards, fading in under the top bar, with its name row below it; the player's hand runs off the bottom edge with about four fifths of each card visible. This lets all cards grow; on the folded Duo they are about 50% larger.
+- **Landscape up to 759 px high** (phones, the unfolded Duo held sideways, short windows): points, score chip and action buttons move into a right-hand column, and both hands run off the edges as on very short portrait screens.
 - **Upright unfolded Duo and tablets:** the phone column with more room.
-- **Unfolded landscape, tablet and desktop (variant A):** table plus a side panel with the paper score sheet (Du/Computer, counting down from 7). The title is centred over the table.
+- **Landscape from 860 × 760 px, tablet and desktop (variant A):** table plus a side panel with the paper score sheet (Du/Resi, counting down from 7). The title is centred over the table.
 - **Won tricks lie on the winner's side:** the cards of a won trick fly to the player's "Stiche" button at the bottom or to the computer's trick count at the top. Tapping "Stiche" opens a sheet with the player's tricks and the computer's first trick, sized to read easily (close to table size on large screens), followed by the score sheet when no side panel shows it. Once the computer has a trick, tapping its trick count opens its first trick on its own, large, with the note that the opponent's first trick may always be looked at.
-- **Card size:** every card on the table has the same size: the player's hand, the computer's hand, the talon, the trump card, the trick and the computer's shown 20/40 pair. It is the largest size at which all three card rows and the controls fit the screen, so on large screens the cards grow instead of leaving the felt empty. The "Stiche" sheet sizes its cards separately.
+- **Card size:** every card on the table has the same size: the player's hand, the computer's hand, the talon, the trump card, the trick and the computer's shown 20/40 pair. It is the largest size at which all three card rows and the controls fit the screen, so on large screens the cards grow instead of leaving the felt empty. On short screens the two hands are cut off at the edges rather than shrunk. The "Stiche" sheet sizes its cards separately.
 - **Viewports to check:**
   - 320, 375 and 390 px wide
   - folded Duo, about 466×678

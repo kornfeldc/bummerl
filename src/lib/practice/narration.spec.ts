@@ -5,9 +5,9 @@ import { describeEvent } from './narration';
 describe('describeEvent', () => {
 	it('announces the computer’s card in the chosen deck', () => {
 		const event = { type: 'cardPlayed', seat: 'computer', card: card('hK'), lead: true } as const;
-		expect(describeEvent(event, 'doppeldeutsch')).toBe('Computer spielt Herz-König.');
+		expect(describeEvent(event, 'doppeldeutsch')).toBe('Resi spielt Herz-König.');
 		expect(describeEvent({ ...event, card: card('gO') }, 'franzoesisch')).toBe(
-			'Computer spielt Pik-Dame.'
+			'Resi spielt Pik-Dame.'
 		);
 	});
 
@@ -24,7 +24,7 @@ describe('describeEvent', () => {
 				},
 				'doppeldeutsch'
 			)
-		).toBe('Computer sagt 40 in Eichel an.');
+		).toBe('Resi sagt 40 in Eichel an.');
 		expect(
 			describeEvent(
 				{ type: 'talonClosed', seat: 'player', opponentHadTrick: false },
@@ -42,6 +42,29 @@ describe('describeEvent', () => {
 				'doppeldeutsch'
 			)
 		).toBe('Stich für dich, 13 Augen.');
+	});
+
+	it('calls the computer Resi', () => {
+		expect(
+			describeEvent(
+				{
+					type: 'trickWon',
+					seat: 'computer',
+					trick: { leader: 'player', lead: card('sU'), follow: card('sA') },
+					points: 13
+				},
+				'doppeldeutsch'
+			)
+		).toBe('Stich für Resi, 13 Augen.');
+		expect(
+			describeEvent(
+				{ type: 'talonClosed', seat: 'computer', opponentHadTrick: true },
+				'doppeldeutsch'
+			)
+		).toBe('Resi dreht zu.');
+		expect(
+			describeEvent({ type: 'announcementsCounted', seat: 'computer', points: 20 }, 'doppeldeutsch')
+		).toBe('Die Ansagen von Resi zählen jetzt.');
 	});
 
 	it('names only the player’s own draw, and the computer’s draw only for the open trump card', () => {
@@ -68,7 +91,7 @@ describe('describeEvent', () => {
 				},
 				'doppeldeutsch'
 			)
-		).toBe('Du ziehst Grün-Ass. Computer zieht den Atout Herz-Zehner.');
+		).toBe('Du ziehst Grün-Ass. Resi zieht den Atout Herz-Zehner.');
 		expect(
 			describeEvent(
 				{ type: 'cardsDrawn', draws: [{ seat: 'computer', card: null, trumpCard: false }] },

@@ -9,6 +9,12 @@ describe('commandForKey', () => {
 		expect(commandForKey({ key: '0' })).toBeNull();
 	});
 
+	it('maps up to 8 number keys at the three-player table', () => {
+		expect(commandForKey({ key: '8' }, 8)).toEqual({ type: 'play', index: 7 });
+		expect(commandForKey({ key: '6' }, 8)).toEqual({ type: 'play', index: 5 });
+		expect(commandForKey({ key: '9' }, 8)).toBeNull();
+	});
+
 	it('maps A, T, Z, Enter and Escape regardless of case', () => {
 		expect(commandForKey({ key: 'a' })).toEqual({ type: 'announce' });
 		expect(commandForKey({ key: 'A' })).toEqual({ type: 'announce' });

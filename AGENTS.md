@@ -35,13 +35,16 @@ Run `pnpm check`, `pnpm lint`, and `pnpm test` after application changes. Run `p
 - `src/lib/components/ui`: shadcn-svelte-compatible UI primitives
 - `src/lib/supabase`: Supabase browser/server configuration
 - `src/lib/schnapsen`: practice-mode rules engine and computer players (browser-only)
+- `src/lib/dreier`: Dreierschnapsen rules engine and computer players (browser-only)
 - `src/lib/components/cards`: in-house SVG playing cards (Doppeldeutsch, Französisch)
 - `supabase/migrations`: database schema and RLS migrations
 - `docs/plan.md`: product and implementation plan
 - `docs/practice-mode.md`: agreed design for the practice mode against the computer
+- `docs/dreierschnapsen.md`: agreed design for Dreierschnapsen, the three-player practice game against Franz and Resi
 
 Read `docs/plan.md` before extending the game model or database schema.
 Read `docs/practice-mode.md` before changing the practice mode, its rules engine, computer players, or card art.
+Read `docs/dreierschnapsen.md` before changing the three-player game, its rules engine, computer players, or table.
 
 ## Mobile Verification
 

@@ -3,12 +3,14 @@
 
 	/** Close, title with level and match type, Aufgeben and the settings gear. */
 	let {
+		title = 'Gegen Resi',
 		subtitle,
 		canResign,
 		onclose,
 		onresign,
 		onsettings
 	}: {
+		title?: string;
 		subtitle: string;
 		canResign: boolean;
 		onclose: () => void;
@@ -22,7 +24,7 @@
 		<X size={21} strokeWidth={2.2} />
 	</button>
 	<div class="title">
-		<h1>Gegen den Computer</h1>
+		<h1>{title}</h1>
 		<p>{subtitle}</p>
 	</div>
 	<button

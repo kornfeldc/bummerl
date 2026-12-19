@@ -145,8 +145,8 @@ export function computerSeed(match: MatchState): number {
 /** German line for the end of the match, or null while it runs. */
 export function describeMatchResult(match: MatchState): string | null {
 	if (match.winner === null) return null;
-	if (match.resigned) return 'Du hast aufgegeben. Der Computer gewinnt die Partie.';
-	return match.winner === 'player' ? 'Du gewinnst die Partie.' : 'Der Computer gewinnt die Partie.';
+	if (match.resigned) return 'Du hast aufgegeben. Resi gewinnt die Partie.';
+	return match.winner === 'player' ? 'Du gewinnst die Partie.' : 'Resi gewinnt die Partie.';
 }
 
 export function serializeMatch(match: MatchState): string {

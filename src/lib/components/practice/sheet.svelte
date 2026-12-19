@@ -37,7 +37,7 @@
 		if (open && !dialog.open) {
 			dialog.showModal();
 			const target = initialFocus ? dialog.querySelector<HTMLElement>(initialFocus) : null;
-			target?.focus();
+			target?.focus({ preventScroll: true });
 		} else if (!open && dialog.open) {
 			dialog.close();
 		}

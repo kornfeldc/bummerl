@@ -1,5 +1,6 @@
 /**
- * Keyboard shortcuts at the practice table: 1–5 play the cards in the order shown, A announces
+ * Keyboard shortcuts at the practice table: 1–5 (1–8 at the three-player table) play the cards in
+ * the order shown, A announces
  * (repeated presses cycle through the pairs), T swaps the trump card, Z closes, Enter means "Weiter"
  * and Escape cancels an announcement or an armed close.
  */
@@ -20,10 +21,13 @@ export interface KeyInput {
 	altKey?: boolean;
 }
 
-/** The command for a key press, or null for keys the table does not use. */
-export function commandForKey({ key, ctrlKey, metaKey, altKey }: KeyInput): KeyCommand | null {
+/** The command for a key press, or null for keys the table does not use; `cards` number keys play cards. */
+export function commandForKey(
+	{ key, ctrlKey, metaKey, altKey }: KeyInput,
+	cards = 5
+): KeyCommand | null {
 	if (ctrlKey || metaKey || altKey) return null;
-	if (/^[1-5]$/.test(key)) return { type: 'play', index: Number(key) - 1 };
+	if (/^[1-9]$/.test(key) && Number(key) <= cards) return { type: 'play', index: Number(key) - 1 };
 	switch (key.toLowerCase()) {
 		case 'a':
 			return { type: 'announce' };

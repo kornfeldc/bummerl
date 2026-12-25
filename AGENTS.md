@@ -21,6 +21,7 @@ Run `pnpm check`, `pnpm lint`, and `pnpm test` after application changes. Run `p
 - Never commit secrets. Local secrets belong in `.env.local`; deployment secrets belong in Vercel environment settings.
 - Only `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_PUBLISHABLE_KEY` may be used by browser code. Never expose a service-role key or Supabase Management API token to the browser.
 - Keep Supabase Row Level Security enabled for every user-owned table.
+- The Supabase project is shared with other apps. Everything of this app lives in the schema `bummerl`; never create or change anything in `public` or another app's schema. Logins are shared too, so a signed-in user is not necessarily a Bummal player.
 - Treat score changes as immutable events and perform game state transitions atomically.
 - Treat mobile as the primary interface: verify important flows at 320px, 375px, and 390px widths before desktop polish.
 - Keep primary controls reachable with one hand, use at least 44px touch targets, and avoid relying on hover states.

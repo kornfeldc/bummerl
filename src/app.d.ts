@@ -1,9 +1,10 @@
-import type { SupabaseClient, User } from '@supabase/supabase-js';
+import type { createSupabaseServerClient } from '$lib/supabase/server';
+import type { User } from '@supabase/supabase-js';
 
 declare global {
 	namespace App {
 		interface Locals {
-			supabase: SupabaseClient | null;
+			supabase: ReturnType<typeof createSupabaseServerClient>;
 			safeGetSession: () => Promise<{
 				session: import('@supabase/supabase-js').Session | null;
 				user: User | null;

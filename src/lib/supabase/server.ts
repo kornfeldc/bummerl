@@ -1,16 +1,17 @@
 import { createServerClient } from '@supabase/ssr';
 import type { RequestEvent } from '@sveltejs/kit';
-import type { SupabaseClient } from '@supabase/supabase-js';
 import {
 	isSupabaseConfigured,
 	PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 	PUBLIC_SUPABASE_URL
 } from './config';
 
-export function createSupabaseServerClient(event: RequestEvent): SupabaseClient | null {
+export function createSupabaseServerClient(event: RequestEvent) {
 	if (!isSupabaseConfigured) return null;
 
 	return createServerClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+		// The Supabase project is shared with other apps; this app's tables live in their own schema.
+		db: { schema: 'bummerl' },
 		cookies: {
 			getAll: () => event.cookies.getAll(),
 			setAll: (cookiesToSet) => {
